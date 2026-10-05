@@ -10,33 +10,206 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BudgetRouteImport } from './routes/budget'
+import { Route as CostOfLivingRouteImport } from './routes/cost-of-living'
+import { Route as JobsRouteImport } from './routes/jobs'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as RatingsRouteImport } from './routes/ratings'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as RightsRouteImport } from './routes/rights'
+import { Route as AgencyIndexRouteImport } from './routes/agency.index'
+import { Route as AgencyCandidatesRouteImport } from './routes/agency.candidates'
+import { Route as AgencyEmployersRouteImport } from './routes/agency.employers'
+import { Route as AgencyListingsRouteImport } from './routes/agency.listings'
+import { Route as AgencyPlacementsIndexRouteImport } from './routes/agency.placements.index'
+import { Route as AgencyPlacementsNewRouteImport } from './routes/agency.placements.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BudgetRoute = BudgetRouteImport.update({
+  id: '/budget',
+  path: '/budget',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CostOfLivingRoute = CostOfLivingRouteImport.update({
+  id: '/cost-of-living',
+  path: '/cost-of-living',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JobsRoute = JobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RatingsRoute = RatingsRouteImport.update({
+  id: '/ratings',
+  path: '/ratings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RightsRoute = RightsRouteImport.update({
+  id: '/rights',
+  path: '/rights',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgencyIndexRoute = AgencyIndexRouteImport.update({
+  id: '/agency/',
+  path: '/agency/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgencyCandidatesRoute = AgencyCandidatesRouteImport.update({
+  id: '/agency/candidates',
+  path: '/agency/candidates',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgencyEmployersRoute = AgencyEmployersRouteImport.update({
+  id: '/agency/employers',
+  path: '/agency/employers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgencyListingsRoute = AgencyListingsRouteImport.update({
+  id: '/agency/listings',
+  path: '/agency/listings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgencyPlacementsIndexRoute = AgencyPlacementsIndexRouteImport.update({
+  id: '/agency/placements/',
+  path: '/agency/placements/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgencyPlacementsNewRoute = AgencyPlacementsNewRouteImport.update({
+  id: '/agency/placements/new',
+  path: '/agency/placements/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/budget': typeof BudgetRoute
+  '/cost-of-living': typeof CostOfLivingRoute
+  '/jobs': typeof JobsRoute
+  '/login': typeof LoginRoute
+  '/ratings': typeof RatingsRoute
+  '/register': typeof RegisterRoute
+  '/rights': typeof RightsRoute
+  '/agency/candidates': typeof AgencyCandidatesRoute
+  '/agency/employers': typeof AgencyEmployersRoute
+  '/agency/listings': typeof AgencyListingsRoute
+  '/agency/': typeof AgencyIndexRoute
+  '/agency/placements/new': typeof AgencyPlacementsNewRoute
+  '/agency/placements/': typeof AgencyPlacementsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/budget': typeof BudgetRoute
+  '/cost-of-living': typeof CostOfLivingRoute
+  '/jobs': typeof JobsRoute
+  '/login': typeof LoginRoute
+  '/ratings': typeof RatingsRoute
+  '/register': typeof RegisterRoute
+  '/rights': typeof RightsRoute
+  '/agency/candidates': typeof AgencyCandidatesRoute
+  '/agency/employers': typeof AgencyEmployersRoute
+  '/agency/listings': typeof AgencyListingsRoute
+  '/agency': typeof AgencyIndexRoute
+  '/agency/placements/new': typeof AgencyPlacementsNewRoute
+  '/agency/placements': typeof AgencyPlacementsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/budget': typeof BudgetRoute
+  '/cost-of-living': typeof CostOfLivingRoute
+  '/jobs': typeof JobsRoute
+  '/login': typeof LoginRoute
+  '/ratings': typeof RatingsRoute
+  '/register': typeof RegisterRoute
+  '/rights': typeof RightsRoute
+  '/agency/candidates': typeof AgencyCandidatesRoute
+  '/agency/employers': typeof AgencyEmployersRoute
+  '/agency/listings': typeof AgencyListingsRoute
+  '/agency/': typeof AgencyIndexRoute
+  '/agency/placements/new': typeof AgencyPlacementsNewRoute
+  '/agency/placements/': typeof AgencyPlacementsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/budget'
+    | '/cost-of-living'
+    | '/jobs'
+    | '/login'
+    | '/ratings'
+    | '/register'
+    | '/rights'
+    | '/agency/candidates'
+    | '/agency/employers'
+    | '/agency/listings'
+    | '/agency/'
+    | '/agency/placements/new'
+    | '/agency/placements/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/budget'
+    | '/cost-of-living'
+    | '/jobs'
+    | '/login'
+    | '/ratings'
+    | '/register'
+    | '/rights'
+    | '/agency/candidates'
+    | '/agency/employers'
+    | '/agency/listings'
+    | '/agency'
+    | '/agency/placements/new'
+    | '/agency/placements'
+  id:
+    | '__root__'
+    | '/'
+    | '/budget'
+    | '/cost-of-living'
+    | '/jobs'
+    | '/login'
+    | '/ratings'
+    | '/register'
+    | '/rights'
+    | '/agency/candidates'
+    | '/agency/employers'
+    | '/agency/listings'
+    | '/agency/'
+    | '/agency/placements/new'
+    | '/agency/placements/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BudgetRoute: typeof BudgetRoute
+  CostOfLivingRoute: typeof CostOfLivingRoute
+  JobsRoute: typeof JobsRoute
+  LoginRoute: typeof LoginRoute
+  RatingsRoute: typeof RatingsRoute
+  RegisterRoute: typeof RegisterRoute
+  RightsRoute: typeof RightsRoute
+  AgencyCandidatesRoute: typeof AgencyCandidatesRoute
+  AgencyEmployersRoute: typeof AgencyEmployersRoute
+  AgencyListingsRoute: typeof AgencyListingsRoute
+  AgencyIndexRoute: typeof AgencyIndexRoute
+  AgencyPlacementsNewRoute: typeof AgencyPlacementsNewRoute
+  AgencyPlacementsIndexRoute: typeof AgencyPlacementsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +221,115 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/budget': {
+      id: '/budget'
+      path: '/budget'
+      fullPath: '/budget'
+      preLoaderRoute: typeof BudgetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cost-of-living': {
+      id: '/cost-of-living'
+      path: '/cost-of-living'
+      fullPath: '/cost-of-living'
+      preLoaderRoute: typeof CostOfLivingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jobs': {
+      id: '/jobs'
+      path: '/jobs'
+      fullPath: '/jobs'
+      preLoaderRoute: typeof JobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ratings': {
+      id: '/ratings'
+      path: '/ratings'
+      fullPath: '/ratings'
+      preLoaderRoute: typeof RatingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rights': {
+      id: '/rights'
+      path: '/rights'
+      fullPath: '/rights'
+      preLoaderRoute: typeof RightsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agency/': {
+      id: '/agency/'
+      path: '/agency'
+      fullPath: '/agency/'
+      preLoaderRoute: typeof AgencyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agency/candidates': {
+      id: '/agency/candidates'
+      path: '/agency/candidates'
+      fullPath: '/agency/candidates'
+      preLoaderRoute: typeof AgencyCandidatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agency/employers': {
+      id: '/agency/employers'
+      path: '/agency/employers'
+      fullPath: '/agency/employers'
+      preLoaderRoute: typeof AgencyEmployersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agency/listings': {
+      id: '/agency/listings'
+      path: '/agency/listings'
+      fullPath: '/agency/listings'
+      preLoaderRoute: typeof AgencyListingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agency/placements/': {
+      id: '/agency/placements/'
+      path: '/agency/placements'
+      fullPath: '/agency/placements/'
+      preLoaderRoute: typeof AgencyPlacementsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agency/placements/new': {
+      id: '/agency/placements/new'
+      path: '/agency/placements/new'
+      fullPath: '/agency/placements/new'
+      preLoaderRoute: typeof AgencyPlacementsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BudgetRoute: BudgetRoute,
+  CostOfLivingRoute: CostOfLivingRoute,
+  JobsRoute: JobsRoute,
+  LoginRoute: LoginRoute,
+  RatingsRoute: RatingsRoute,
+  RegisterRoute: RegisterRoute,
+  RightsRoute: RightsRoute,
+  AgencyCandidatesRoute: AgencyCandidatesRoute,
+  AgencyEmployersRoute: AgencyEmployersRoute,
+  AgencyListingsRoute: AgencyListingsRoute,
+  AgencyIndexRoute: AgencyIndexRoute,
+  AgencyPlacementsNewRoute: AgencyPlacementsNewRoute,
+  AgencyPlacementsIndexRoute: AgencyPlacementsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
