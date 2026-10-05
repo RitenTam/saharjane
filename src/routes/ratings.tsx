@@ -28,7 +28,7 @@ function Ratings() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!rating) return toast.error("Choose a star rating");
+    if (!rating) { toast.error("Choose a star rating"); return; }
     create({ employerId: sel, workerId: session?.role === "worker" ? session.id : "u1", rating, comment: comment.trim() });
     setRating(0);
     setComment("");
