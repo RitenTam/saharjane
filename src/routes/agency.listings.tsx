@@ -31,7 +31,7 @@ function Listings() {
 
   const save = (e: FormEvent) => {
     e.preventDefault();
-    if (!d || !d.title.trim() || !d.wage) return toast.error("Title and wage are required");
+    if (!d || !d.title.trim() || !d.wage) { toast.error("Title and wage are required"); return; }
     const sector = emp(d.employerId)?.sector ?? d.sector;
     if (d.id) update({ ...d, sector, id: d.id });
     else create({ ...d, sector });

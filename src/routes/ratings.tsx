@@ -20,7 +20,7 @@ function Ratings() {
   const { forEmployer, create } = useReviews();
   const { getById: worker } = useWorkers();
   const { session } = useSession();
-  const [sel, setSel] = useState(employers[0].id);
+  const [sel, setSel] = useState(employers[0]!.id);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const list = forEmployer(sel);

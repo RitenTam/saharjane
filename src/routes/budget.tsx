@@ -17,7 +17,7 @@ export const Route = createFileRoute("/budget")({
 function Budget() {
   const { neighborhoods } = useNeighborhoods();
   const [wage, setWage] = useState("18000");
-  const [id, setId] = useState(neighborhoods[0].id);
+  const [id, setId] = useState(neighborhoods[0]!.id);
   const n = neighborhoods.find((x) => x.id === id)!;
   const w = Number(wage) || 0;
   const left = w - monthlyCost(n);

@@ -13,7 +13,7 @@ export const Route = createFileRoute("/cost-of-living")({
 
 function Cost() {
   const { neighborhoods } = useNeighborhoods();
-  const [id, setId] = useState(neighborhoods[0].id);
+  const [id, setId] = useState(neighborhoods[0]!.id);
   const n = neighborhoods.find((x) => x.id === id)!;
   const rows = [
     ["Rent (shared room)", n.avgRent],
