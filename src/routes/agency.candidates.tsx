@@ -41,8 +41,8 @@ function Candidates() {
                 <TableCell className="hidden md:table-cell">{w.phone}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
-                    <span className="hidden lg:inline"><Pill tone={tone[w.pipelineStatus ?? "applied"]}>{w.pipelineStatus}</Pill></span>
-                    <Select value={w.pipelineStatus} onValueChange={(v) => updateStatus(w.id, v as (typeof STATUSES)[number])}>
+                    <span className="hidden lg:inline"><Pill tone={tone[w.pipelineStatus ?? "applied"] ?? "gray"}>{w.pipelineStatus}</Pill></span>
+                    <Select value={w.pipelineStatus ?? "applied"} onValueChange={(v) => updateStatus(w.id, v as (typeof STATUSES)[number])}>
                       <SelectTrigger className="h-9 w-28 capitalize"><SelectValue /></SelectTrigger>
                       <SelectContent>{STATUSES.map((s) => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}</SelectContent>
                     </Select>

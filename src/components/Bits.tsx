@@ -15,7 +15,7 @@ export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
 }
 
 export const riskTone = (r: string): Tone => (r === "low" ? "green" : r === "medium" ? "amber" : "red");
-export const sectorLabel = (s: string) => s[0].toUpperCase() + s.slice(1);
+export const sectorLabel = (s: string) => (s[0] ?? "").toUpperCase() + s.slice(1);
 
 export function Stars({ value }: { value: number }) {
   return (

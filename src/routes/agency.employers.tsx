@@ -26,7 +26,7 @@ function Employers() {
 
   const save = (e: FormEvent) => {
     e.preventDefault();
-    if (!editing || !editing.name.trim() || !editing.location.trim()) return toast.error("Name and location are required");
+    if (!editing || !editing.name.trim() || !editing.location.trim()) { toast.error("Name and location are required"); return; }
     if ("id" in editing) update(editing);
     else create(editing);
     toast.success("Employer saved");
