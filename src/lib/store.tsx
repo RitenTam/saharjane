@@ -30,7 +30,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [jobListings, setJobListings] = useState(() => [...seed.jobListings]);
   const [placements, setPlacements] = useState(() => [...seed.placements]);
   const [reviews, setReviews] = useState(() => [...seed.reviews]);
-  const [session, setSession] = useState<User | null>(seed.users[0]);
+  const [session, setSession] = useState<User | null>(seed.users[0] ?? null);
 
   const login = (role: Role, name?: string) => {
     const base = users.find((u) => u.role === role)!;
