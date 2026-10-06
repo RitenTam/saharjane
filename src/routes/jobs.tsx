@@ -1,9 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { toast } from "sonner";
 import { AppShell, PageHeader } from "@/components/AppShell";
 import { Box, Pill, riskTone, sectorLabel } from "@/components/Bits";
-import { computeRisk, npr, useEmployers, useJobListings, useNeighborhoods } from "@/hooks/use-data";
-import { SECTORS, type Sector } from "@/data/mock";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { computeRisk, npr, useEmployers, useJobListings, useNeighborhoods, usePlacements, useSession } from "@/hooks/use-data";
+import { SECTORS, type JobListing, type Sector } from "@/data/mock";
 import { seo } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -12,12 +15,17 @@ export const Route = createFileRoute("/jobs")({
   component: Jobs,
 });
 
+const leftClass = (risk: string) =>
+  cn("text-sm font-bold", riskTone(risk) === "red" ? "text-destructive" : riskTone(risk) === "green" ? "text-success" : "text-foreground");
+
 function Jobs() {
   const [sector, setSector] = useState<Sector | "all">("all");
-  const { jobListings } = useJobListings();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const { jobListings, getById: job } = useJobListings();
   const { getById: emp } = useEmployers();
   const { getById: hood } = useNeighborhoods();
   const list = jobListings.filter((j) => sector === "all" || j.sector === sector);
+  const open = openId ? job(openId) : undefined;
 
   return (
     <AppShell>
@@ -35,28 +43,98 @@ function Jobs() {
           const left = n ? j.wage - (n.avgRent + n.avgFoodCost + n.avgTransportCost) : 0;
           const risk = computeRisk(j.wage, n);
           return (
-            <Box key={j.id}>
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h2 className="text-xl font-bold leading-tight">{j.title}</h2>
-                  <p className="text-muted-foreground">{emp(j.employerId)?.name} · {n?.name}</p>
-                </div>
-                <Pill tone={j.vettedStatus === "vetted" ? "green" : "gray"}>{j.vettedStatus === "vetted" ? "✓ Vetted" : "Pending"}</Pill>
-              </div>
-              <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <div className="font-display text-2xl">{npr(j.wage)}<span className="text-sm font-sans text-muted-foreground">/month</span></div>
-                  <div className={cn("text-sm font-bold", riskTone(risk) === "red" ? "text-destructive" : riskTone(risk) === "green" ? "text-success" : "text-foreground")}>
-                    Money left: {npr(left)}
+            <button key={j.id} type="button" onClick={() => setOpenId(j.id)} className="text-left" aria-label={`View ${j.title}`}>
+              <Box className="h-full transition-transform hover:-translate-y-0.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="text-xl font-bold leading-tight">{j.title}</h2>
+                    <p className="text-muted-foreground">{emp(j.employerId)?.name} · {n?.name}</p>
                   </div>
+                  <Pill tone={j.vettedStatus === "vetted" ? "green" : "gray"}>{j.vettedStatus === "vetted" ? "✓ Vetted" : "Pending"}</Pill>
                 </div>
-                <Pill tone="blue">{sectorLabel(j.sector)}</Pill>
-              </div>
-            </Box>
+                <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <div className="font-display text-2xl">{npr(j.wage)}<span className="text-sm font-sans text-muted-foreground">/month</span></div>
+                    <div className={leftClass(risk)}>Money left: {npr(left)}</div>
+                  </div>
+                  <Pill tone="blue">{sectorLabel(j.sector)}</Pill>
+                </div>
+              </Box>
+            </button>
           );
         })}
         {!list.length && <p className="text-muted-foreground">No jobs in this sector right now.</p>}
       </div>
+      <Dialog open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>
+        {open && <JobDetail job={open} />}
+      </Dialog>
     </AppShell>
+  );
+}
+
+function JobDetail({ job: j }: { job: JobListing }) {
+  const { getById: emp } = useEmployers();
+  const { getById: hood } = useNeighborhoods();
+  const { session } = useSession();
+  const { placements, apply } = usePlacements();
+  const n = hood(j.neighborhoodId);
+  const risk = computeRisk(j.wage, n);
+  const left = n ? j.wage - (n.avgRent + n.avgFoodCost + n.avgTransportCost) : 0;
+  const applied = !!session && placements.some((p) => p.workerId === session.id && p.jobListingId === j.id);
+
+  const onApply = () => {
+    if (!session || applied) return;
+    apply(session.id, j.id, risk);
+    toast.success("Application submitted — the agency will contact you");
+  };
+
+  const rows = n
+    ? [["Rent", n.avgRent], ["Food", n.avgFoodCost], ["Transport", n.avgTransportCost]] as const
+    : [];
+
+  return (
+    <DialogContent className="max-h-[90vh] overflow-y-auto border-2 border-foreground">
+      <DialogHeader className="text-left">
+        <div className="flex flex-wrap gap-2">
+          <Pill tone={j.vettedStatus === "vetted" ? "green" : "gray"}>{j.vettedStatus === "vetted" ? "✓ Vetted" : "Pending"}</Pill>
+          <Pill tone="blue">{sectorLabel(j.sector)}</Pill>
+        </div>
+        <DialogTitle className="pt-2 text-2xl font-bold leading-tight">{j.title}</DialogTitle>
+        <DialogDescription className="text-base">{emp(j.employerId)?.name} · {n?.name}</DialogDescription>
+      </DialogHeader>
+
+      {j.description && <p>{j.description}</p>}
+
+      <div className="rounded-lg border-2 border-foreground bg-card p-4">
+        <div className="flex items-baseline justify-between">
+          <span className="font-bold">Wage</span>
+          <span className="font-display text-2xl">{npr(j.wage)}<span className="text-sm font-sans text-muted-foreground">/month</span></span>
+        </div>
+        <dl className="mt-3 space-y-1 border-t pt-3 text-muted-foreground">
+          {rows.map(([label, v]) => (
+            <div key={label} className="flex justify-between"><dt>− {label} in {n?.name}</dt><dd>{npr(v)}</dd></div>
+          ))}
+        </dl>
+        <div className={cn("mt-3 flex justify-between border-t pt-3", leftClass(risk), "text-base")}>
+          <span>Money left</span><span>{npr(left)}</span>
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="id-upload" className="text-sm font-bold">Upload ID (optional)</label>
+        <input id="id-upload" type="file" disabled={applied} className="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border-2 file:border-foreground file:bg-card file:px-3 file:py-1.5 file:font-bold" />
+      </div>
+
+      {applied ? (
+        <div>
+          <Button size="lg" className="w-full" disabled>Applied</Button>
+          <p className="mt-2 text-sm text-muted-foreground">Application submitted — the agency will contact you.</p>
+        </div>
+      ) : (
+        <Button size="lg" className="w-full" onClick={onApply} disabled={!session}>
+          {session ? "Apply" : "Log in to apply"}
+        </Button>
+      )}
+    </DialogContent>
   );
 }
