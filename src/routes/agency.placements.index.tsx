@@ -13,7 +13,7 @@ export const Route = createFileRoute("/agency/placements/")({
   component: Placements,
 });
 
-const LABEL: Record<PlacementStatus, string> = { active: "Active", retained_30: "Retained 30+ days", exited_early: "Exited early" };
+const LABEL: Record<PlacementStatus, string> = { applied: "Applied", active: "Active", retained_30: "Retained 30+ days", exited_early: "Exited early" };
 
 function Placements() {
   const { placements, updateStatus } = usePlacements();

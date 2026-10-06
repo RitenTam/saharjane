@@ -66,6 +66,12 @@ export function usePlacements() {
       setPlacements((prev) => [{ ...p, id: uid("p") }, ...prev]);
       setUsers((prev) => prev.map((u) => (u.id === p.workerId ? { ...u, pipelineStatus: "placed" } : u)));
     },
+    /** Worker applies to a job: records an "applied" placement without changing pipeline status. */
+    apply: (workerId: string, jobListingId: string, riskFlag: Placement["riskFlag"]) =>
+      setPlacements((prev) => [
+        { id: uid("p"), workerId, jobListingId, status: "applied", placementDate: new Date().toISOString().slice(0, 10), riskFlag },
+        ...prev,
+      ]),
     updateStatus: (id: string, status: Placement["status"]) =>
       setPlacements((prev) => prev.map((x) => (x.id === id ? { ...x, status } : x))),
   };

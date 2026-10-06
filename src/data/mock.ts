@@ -34,8 +34,9 @@ export interface JobListing {
   neighborhoodId: string;
   employerId: string;
   vettedStatus: "vetted" | "pending";
+  description: string;
 }
-export type PlacementStatus = "active" | "retained_30" | "exited_early";
+export type PlacementStatus = "applied" | "active" | "retained_30" | "exited_early";
 export interface Placement {
   id: string;
   workerId: string;
@@ -85,13 +86,13 @@ export const employers: Employer[] = [
 ];
 
 export const jobListings: JobListing[] = [
-  { id: "j1", title: "Kitchen Helper", sector: "hospitality", wage: 19000, neighborhoodId: "n4", employerId: "e1", vettedStatus: "vetted" },
-  { id: "j2", title: "Housekeeping Staff", sector: "hospitality", wage: 18000, neighborhoodId: "n4", employerId: "e1", vettedStatus: "vetted" },
-  { id: "j3", title: "Waiter / Server", sector: "hospitality", wage: 17500, neighborhoodId: "n5", employerId: "e2", vettedStatus: "pending" },
-  { id: "j4", title: "Mason Helper", sector: "construction", wage: 22000, neighborhoodId: "n1", employerId: "e3", vettedStatus: "vetted" },
-  { id: "j5", title: "Site Labourer", sector: "construction", wage: 20000, neighborhoodId: "n2", employerId: "e4", vettedStatus: "vetted" },
-  { id: "j6", title: "Store Shelf Stocker", sector: "retail", wage: 17300, neighborhoodId: "n3", employerId: "e5", vettedStatus: "vetted" },
-  { id: "j7", title: "Sales Assistant", sector: "retail", wage: 16000, neighborhoodId: "n6", employerId: "e6", vettedStatus: "pending" },
+  { id: "j1", title: "Kitchen Helper", sector: "hospitality", wage: 19000, neighborhoodId: "n4", employerId: "e1", vettedStatus: "vetted", description: "Help cooks with washing, chopping and kitchen cleaning in a busy hotel kitchen. Two meals a day included on shift." },
+  { id: "j2", title: "Housekeeping Staff", sector: "hospitality", wage: 18000, neighborhoodId: "n4", employerId: "e1", vettedStatus: "vetted", description: "Clean and prepare guest rooms and hallways. Training given in the first week; uniform provided." },
+  { id: "j3", title: "Waiter / Server", sector: "hospitality", wage: 17500, neighborhoodId: "n5", employerId: "e2", vettedStatus: "pending", description: "Take orders and serve food in a family momo restaurant. Evening shifts, tips shared among staff." },
+  { id: "j4", title: "Mason Helper", sector: "construction", wage: 22000, neighborhoodId: "n1", employerId: "e3", vettedStatus: "vetted", description: "Mix cement, carry materials and assist masons on a residential building site. Safety gear provided." },
+  { id: "j5", title: "Site Labourer", sector: "construction", wage: 20000, neighborhoodId: "n2", employerId: "e4", vettedStatus: "vetted", description: "General labour on a commercial construction site: digging, loading and site cleanup. Six-day week." },
+  { id: "j6", title: "Store Shelf Stocker", sector: "retail", wage: 17300, neighborhoodId: "n3", employerId: "e5", vettedStatus: "vetted", description: "Unload deliveries and keep supermarket shelves stocked and tidy. Morning and day shifts." },
+  { id: "j7", title: "Sales Assistant", sector: "retail", wage: 16000, neighborhoodId: "n6", employerId: "e6", vettedStatus: "pending", description: "Help customers, arrange displays and handle simple sales in a handicraft shop near Boudha Stupa." },
 ];
 
 export const placements: Placement[] = [
