@@ -27,7 +27,7 @@ function Listings() {
   const [d, setD] = useState<Draft | null>(null);
 
   const open = (j?: JobListing) =>
-    setD(j ? { ...j } : { title: "", sector: employers[0]!.sector, wage: 17300, neighborhoodId: neighborhoods[0]!.id, employerId: employers[0]!.id, vettedStatus: "pending" });
+    setD(j ? { ...j } : { title: "", sector: employers[0]!.sector, wage: 17300, neighborhoodId: neighborhoods[0]!.id, employerId: employers[0]!.id, vettedStatus: "pending", description: "" });
 
   const save = (e: FormEvent) => {
     e.preventDefault();
