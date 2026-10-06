@@ -9,6 +9,9 @@ interface Store {
   setRole: (r: Role) => void;
   login: (role: Role, name?: string) => void;
   logout: () => void;
+  setSession: React.Dispatch<React.SetStateAction<User | null>>;
+  readNotificationIds: string[];
+  setReadNotificationIds: React.Dispatch<React.SetStateAction<string[]>>;
   users: User[];
   neighborhoods: Neighborhood[];
   employers: Employer[];
@@ -32,6 +35,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [reviews, setReviews] = useState(() => [...seed.reviews]);
   const [session, setSession] = useState<User | null>(seed.users[0] ?? null);
 
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
+
   const login = (role: Role, name?: string) => {
     const base = users.find((u) => u.role === role)!;
     setSession(name ? { ...base, name } : base);
@@ -45,6 +50,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setRole: (r) => login(r),
         login,
         logout: () => setSession(null),
+        setSession,
+        readNotificationIds,
+        setReadNotificationIds,
         users,
         neighborhoods: seed.neighborhoods,
         employers,

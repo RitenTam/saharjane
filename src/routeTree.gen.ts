@@ -10,10 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApplicationsRouteImport } from './routes/applications'
 import { Route as BudgetRouteImport } from './routes/budget'
 import { Route as CostOfLivingRouteImport } from './routes/cost-of-living'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RatingsRouteImport } from './routes/ratings'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as RightsRouteImport } from './routes/rights'
@@ -27,6 +29,11 @@ import { Route as AgencyPlacementsNewRouteImport } from './routes/agency.placeme
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApplicationsRoute = ApplicationsRouteImport.update({
+  id: '/applications',
+  path: '/applications',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BudgetRoute = BudgetRouteImport.update({
@@ -47,6 +54,11 @@ const JobsRoute = JobsRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RatingsRoute = RatingsRouteImport.update({
@@ -97,10 +109,12 @@ const AgencyPlacementsNewRoute = AgencyPlacementsNewRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/applications': typeof ApplicationsRoute
   '/budget': typeof BudgetRoute
   '/cost-of-living': typeof CostOfLivingRoute
   '/jobs': typeof JobsRoute
   '/login': typeof LoginRoute
+  '/profile': typeof ProfileRoute
   '/ratings': typeof RatingsRoute
   '/register': typeof RegisterRoute
   '/rights': typeof RightsRoute
@@ -113,10 +127,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/applications': typeof ApplicationsRoute
   '/budget': typeof BudgetRoute
   '/cost-of-living': typeof CostOfLivingRoute
   '/jobs': typeof JobsRoute
   '/login': typeof LoginRoute
+  '/profile': typeof ProfileRoute
   '/ratings': typeof RatingsRoute
   '/register': typeof RegisterRoute
   '/rights': typeof RightsRoute
@@ -130,10 +146,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/applications': typeof ApplicationsRoute
   '/budget': typeof BudgetRoute
   '/cost-of-living': typeof CostOfLivingRoute
   '/jobs': typeof JobsRoute
   '/login': typeof LoginRoute
+  '/profile': typeof ProfileRoute
   '/ratings': typeof RatingsRoute
   '/register': typeof RegisterRoute
   '/rights': typeof RightsRoute
@@ -148,10 +166,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/applications'
     | '/budget'
     | '/cost-of-living'
     | '/jobs'
     | '/login'
+    | '/profile'
     | '/ratings'
     | '/register'
     | '/rights'
@@ -164,10 +184,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/applications'
     | '/budget'
     | '/cost-of-living'
     | '/jobs'
     | '/login'
+    | '/profile'
     | '/ratings'
     | '/register'
     | '/rights'
@@ -180,10 +202,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/applications'
     | '/budget'
     | '/cost-of-living'
     | '/jobs'
     | '/login'
+    | '/profile'
     | '/ratings'
     | '/register'
     | '/rights'
@@ -197,10 +221,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApplicationsRoute: typeof ApplicationsRoute
   BudgetRoute: typeof BudgetRoute
   CostOfLivingRoute: typeof CostOfLivingRoute
   JobsRoute: typeof JobsRoute
   LoginRoute: typeof LoginRoute
+  ProfileRoute: typeof ProfileRoute
   RatingsRoute: typeof RatingsRoute
   RegisterRoute: typeof RegisterRoute
   RightsRoute: typeof RightsRoute
@@ -219,6 +245,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/applications': {
+      id: '/applications'
+      path: '/applications'
+      fullPath: '/applications'
+      preLoaderRoute: typeof ApplicationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/budget': {
@@ -247,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ratings': {
@@ -317,10 +357,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApplicationsRoute: ApplicationsRoute,
   BudgetRoute: BudgetRoute,
   CostOfLivingRoute: CostOfLivingRoute,
   JobsRoute: JobsRoute,
   LoginRoute: LoginRoute,
+  ProfileRoute: ProfileRoute,
   RatingsRoute: RatingsRoute,
   RegisterRoute: RegisterRoute,
   RightsRoute: RightsRoute,

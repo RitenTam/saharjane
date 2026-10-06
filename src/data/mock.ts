@@ -10,6 +10,11 @@ export interface User {
   pipelineStatus?: "applied" | "placed" | "active" | "exited";
   district?: string;
   phone?: string;
+  email?: string;
+  /** Must be a Neighborhood id — feeds cost-of-living data. */
+  neighborhoodId?: string;
+  /** Free-text landmark for the agency's reference only. Never used in calculations. */
+  landmark?: string;
 }
 export interface Neighborhood {
   id: string;
@@ -36,7 +41,7 @@ export interface JobListing {
   vettedStatus: "vetted" | "pending";
   description: string;
 }
-export type PlacementStatus = "applied" | "active" | "retained_30" | "exited_early";
+export type PlacementStatus = "applied" | "on_hold" | "accepted" | "rejected" | "active" | "retained_30" | "exited_early";
 export interface Placement {
   id: string;
   workerId: string;
@@ -57,7 +62,7 @@ export interface Review {
 export const AGENCY_ID = "agency-1";
 
 export const users: User[] = [
-  { id: "u1", name: "Ram Bahadur Thapa", role: "worker", pipelineStatus: "active", district: "Sindhupalchok", phone: "98410 11111" },
+  { id: "u1", name: "Ram Bahadur Thapa", role: "worker", pipelineStatus: "active", district: "Sindhupalchok", phone: "98410 11111", email: "ram.thapa@example.com", neighborhoodId: "n1", landmark: "" },
   { id: "u2", name: "Sita Kumari Tamang", role: "worker", pipelineStatus: "placed", district: "Nuwakot", phone: "98410 22222" },
   { id: "u3", name: "Bikash Magar", role: "worker", pipelineStatus: "applied", district: "Gorkha", phone: "98410 33333" },
   { id: "u4", name: "Kamala Rai", role: "worker", pipelineStatus: "exited", district: "Okhaldhunga", phone: "98410 44444" },
@@ -100,6 +105,9 @@ export const placements: Placement[] = [
   { id: "p2", workerId: "u6", jobListingId: "j1", status: "retained_30", placementDate: "2026-08-01", riskFlag: "medium" },
   { id: "p3", workerId: "u4", jobListingId: "j7", status: "exited_early", placementDate: "2026-08-10", riskFlag: "high" },
   { id: "p4", workerId: "u2", jobListingId: "j6", status: "active", placementDate: "2026-09-20", riskFlag: "medium" },
+  { id: "p5", workerId: "u1", jobListingId: "j3", status: "on_hold", placementDate: "2026-09-28", riskFlag: "high" },
+  { id: "p6", workerId: "u1", jobListingId: "j5", status: "accepted", placementDate: "2026-09-30", riskFlag: "medium" },
+  { id: "p7", workerId: "u1", jobListingId: "j2", status: "rejected", placementDate: "2026-10-01", riskFlag: "high" },
 ];
 
 export const reviews: Review[] = [

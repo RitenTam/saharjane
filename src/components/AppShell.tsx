@@ -1,6 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { useSession } from "@/hooks/use-data";
+import { useNotifications, useSession } from "@/hooks/use-data";
+import { Bell } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Role } from "@/data/mock";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +12,8 @@ const workerNav = [
   { to: "/budget", label: "Budget" },
   { to: "/ratings", label: "Ratings" },
   { to: "/rights", label: "Your rights" },
+  { to: "/applications", label: "My applications" },
+  { to: "/profile", label: "Profile" },
 ] as const;
 
 const agencyNav = [
@@ -43,6 +47,33 @@ export function RoleSwitcher() {
   );
 }
 
+function NotificationBell() {
+  const { items, unread, markAllRead } = useNotifications();
+  return (
+    <Popover onOpenChange={(o) => o && markAllRead()}>
+      <PopoverTrigger asChild>
+        <button className="relative grid h-9 w-9 place-items-center rounded-md border-2 border-foreground" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
+          <Bell className="h-4 w-4" />
+          {unread > 0 && (
+            <span className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-xs font-bold text-destructive-foreground">{unread}</span>
+          )}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 border-2 border-foreground p-0">
+        <p className="border-b px-4 py-2 font-display">Notifications</p>
+        {items.length === 0 ? (
+          <p className="px-4 py-3 text-sm text-muted-foreground">No updates yet.</p>
+        ) : (
+          <ul className="max-h-80 divide-y overflow-y-auto">
+            {items.map((i) => <li key={i.id} className="px-4 py-3 text-sm">{i.text}</li>)}
+          </ul>
+        )}
+        <Link to="/applications" className="block border-t px-4 py-2 text-sm font-bold underline">View all applications</Link>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { role, session, logout } = useSession();
   const nav = role === "worker" ? workerNav : agencyNav;
@@ -54,7 +85,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-primary font-display text-lg text-primary-foreground">स</span>
             <span className="truncate font-display text-xl">Sahar Jaane</span>
           </Link>
-          <RoleSwitcher />
+          <div className="flex items-center gap-3">
+            {role === "worker" && <NotificationBell />}
+            <RoleSwitcher />
+          </div>
         </div>
         <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2">
           {nav.map((n) => (
