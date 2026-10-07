@@ -1,10 +1,8 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
 import { useNotifications, useSession } from "@/hooks/use-data";
 import { Bell } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { Role } from "@/data/mock";
-import { cn } from "@/lib/utils";
 
 const workerNav = [
   { to: "/jobs", label: "Jobs" },
@@ -23,29 +21,6 @@ const agencyNav = [
   { to: "/agency/listings", label: "Listings" },
   { to: "/agency/placements", label: "Placements" },
 ] as const;
-
-export function RoleSwitcher() {
-  const { role, setRole } = useSession();
-  const navigate = useNavigate();
-  const pick = (r: Role) => {
-    setRole(r);
-    navigate({ to: r === "worker" ? "/jobs" : "/agency" });
-  };
-  return (
-    <div className="flex shrink-0 rounded-md border-2 border-foreground p-0.5 text-xs font-bold" role="group" aria-label="Demo role">
-      {(["worker", "agency_staff"] as Role[]).map((r) => (
-        <button
-          key={r}
-          onClick={() => pick(r)}
-          aria-pressed={role === r}
-          className={cn("rounded px-2.5 py-1.5", role === r ? "bg-foreground text-background" : "text-foreground")}
-        >
-          {r === "worker" ? "Worker" : "Agency"}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function NotificationBell() {
   const { items, unread, markAllRead } = useNotifications();
@@ -75,8 +50,37 @@ function NotificationBell() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { role, session, logout } = useSession();
+  const { role, session, authLoading, profileError, logout } = useSession();
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const [logoutError, setLogoutError] = useState("");
   const nav = role === "worker" ? workerNav : agencyNav;
+  const agencyRoute = pathname.startsWith("/agency");
+  const workerRoute = !agencyRoute;
+  const wrongRole = session && ((agencyRoute && role !== "agency_staff") || (workerRoute && role !== "worker"));
+
+  useEffect(() => {
+    if (!authLoading && !session) {
+      void navigate({ to: "/login", replace: true });
+    } else if (!authLoading && wrongRole) {
+      void navigate({ to: role === "worker" ? "/jobs" : "/agency", replace: true });
+    }
+  }, [authLoading, navigate, role, session, wrongRole]);
+
+  const handleLogout = async () => {
+    setLogoutError("");
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Failed to sign out from Supabase", error);
+      setLogoutError(error instanceof Error ? error.message : "Could not log out. Please try again.");
+    }
+  };
+
+  if (authLoading || !session || wrongRole) {
+    return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground" role="status">Checking your session...</div>;
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-20 border-b-2 border-foreground bg-background">
@@ -87,7 +91,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <div className="flex items-center gap-3">
             {role === "worker" && <NotificationBell />}
-            <RoleSwitcher />
+            <span className="hidden text-sm font-semibold sm:inline">{session.name}</span>
+            <button type="button" onClick={() => void handleLogout()} className="rounded-md border-2 border-foreground px-3 py-1.5 text-sm font-bold">
+              Log out
+            </button>
           </div>
         </div>
         <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2">
@@ -104,16 +111,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
       </header>
+      {profileError && (
+        <p role="alert" className="mx-auto mt-4 max-w-6xl px-4 text-sm font-semibold text-destructive">{profileError}</p>
+      )}
+      {logoutError && (
+        <p role="alert" className="mx-auto mt-4 max-w-6xl px-4 text-sm font-semibold text-destructive">{logoutError}</p>
+      )}
       <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
       <footer className="mx-auto max-w-6xl border-t px-4 py-6 text-sm text-muted-foreground">
-        {session ? (
-          <span>
-            Demo session: <b className="text-foreground">{session.name}</b> ·{" "}
-            <Link to="/login" onClick={logout} className="underline">Log out</Link>
-          </span>
-        ) : (
-          <Link to="/login" className="underline">Log in</Link>
-        )}
+        Signed in as <b className="text-foreground">{session.email ?? session.name}</b>
       </footer>
     </div>
   );

@@ -1,7 +1,8 @@
 // Service layer. UI only talks to these hooks; swap internals for real API calls later.
 import { useEffect, useState } from "react";
 import { useStore, uid } from "@/lib/store";
-import { employers as seedEmployers, jobListings as seedJobListings, neighborhoods as seedNeighborhoods, placements as seedPlacements, reviews as seedReviews, type Employer, type JobListing, type Neighborhood, type Placement, type Review, type User } from "@/data/mock";
+import { profileToUser, type ProfileRow } from "@/lib/auth-profile";
+import { employers as seedEmployers, jobListings as seedJobListings, neighborhoods as seedNeighborhoods, placements as seedPlacements, reviews as seedReviews, type Employer, type JobListing, type Neighborhood, type Placement, type Review, type Role, type User } from "@/data/mock";
 import { supabase } from "@/lib/supabaseClient";
 
 export const npr = (n: number) => `Rs ${Math.round(n).toLocaleString("en-IN")}`;
@@ -20,8 +21,79 @@ export function computeRisk(wage: number, n?: Neighborhood): Placement["riskFlag
 }
 
 export function useSession() {
-  const { session, role, setRole, login, logout } = useStore();
-  return { session, role, setRole, login, logout };
+  const { session, role, authLoading, profileError, logout } = useStore();
+  return { session, role, authLoading, profileError, logout };
+}
+
+export function useAuth() {
+  const signIn = async (email: string, password: string) => {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("id, role")
+      .eq("id", data.user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      throw new Error(`Signed in, but the profile could not be loaded: ${profileError.message}`);
+    }
+    if (!profile || profile.id !== data.user.id) {
+      throw new Error("Signed in, but no matching profile was found. Apply the Supabase profiles migration.");
+    }
+
+    return profile.role === "agency_staff" ? "agency_staff" : "worker";
+  };
+
+  const signUp = async (details: {
+    email: string;
+    password: string;
+    fullName: string;
+    phone: string;
+    role: Role;
+  }) => {
+    const { data, error } = await supabase.auth.signUp({
+      email: details.email,
+      password: details.password,
+      options: {
+        data: {
+          full_name: details.fullName,
+          phone: details.phone,
+          role: details.role,
+        },
+      },
+    });
+
+    if (error) throw error;
+    if (data.user?.identities?.length === 0) {
+      throw new Error("An account with this email may already exist. Try logging in.");
+    }
+
+    return { hasSession: data.session !== null };
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    const { data, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!data.user.email) throw new Error("The signed-in account does not have an email address.");
+
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: data.user.email,
+      password: currentPassword,
+    });
+    if (signInError) {
+      if (signInError.code === "invalid_credentials") {
+        throw new Error("The current password is incorrect.");
+      }
+      throw signInError;
+    }
+
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+  };
+
+  return { signIn, signUp, changePassword };
 }
 
 type NeighborhoodRow = {
@@ -509,16 +581,34 @@ export const STATUS_LABEL: Record<Placement["status"], string> = {
   exited_early: "Ended",
 };
 
-/** Edit the current worker's own profile; keeps session and user record in sync. */
+/** Update the authenticated user's own Supabase profile. */
 export function useProfile() {
-  const { session, users, setUsers, setSession } = useStore();
-  const user = session ? users.find((u) => u.id === session.id) ?? session : null;
+  const { session, setSession } = useStore();
   return {
-    user,
-    save: (patch: Partial<Pick<User, "name" | "email" | "phone" | "neighborhoodId" | "landmark">>) => {
-      if (!session) return;
-      setUsers((p) => p.map((u) => (u.id === session.id ? { ...u, ...patch } : u)));
-      setSession((s) => (s ? { ...s, ...patch } : s));
+    user: session,
+    save: async (patch: Partial<Pick<User, "name" | "phone" | "neighborhoodId" | "landmark">>) => {
+      if (!session) throw new Error("You must be signed in to update your profile.");
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({
+          ...(patch.name !== undefined ? { full_name: patch.name } : {}),
+          ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
+          ...(patch.neighborhoodId !== undefined ? { neighborhood_id: patch.neighborhoodId } : {}),
+          ...(patch.landmark !== undefined ? { landmark: patch.landmark } : {}),
+        })
+        .eq("id", session.id)
+        .select("*")
+        .single();
+
+      if (error) throw error;
+      if (data.id !== session.id) {
+        throw new Error("The updated profile does not match the signed-in user.");
+      }
+
+      const updatedUser = profileToUser(data as ProfileRow);
+      setSession(updatedUser);
+      return updatedUser;
     },
   };
 }

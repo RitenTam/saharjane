@@ -1,17 +1,17 @@
 # Sahar Jaane Connect (70)
 
-Build the frontend only for a web app called "Sahar Jaane" — a B2B2C platform for staffing/manpower agencies in Nepal that recruit rural migrant workers for placement into urban jobs in Kathmandu. Do not set up Supabase or any real backend/database/auth — I will connect my own backend separately afterward. Instead, build the complete UI/UX using local mock data and React state/context so every screen is fully functional and demoable on its own, with a clean separation between UI and data so it's easy to swap mock data for real API calls later.
+Sahar Jaane is a B2B2C platform for staffing/manpower agencies in Nepal that recruit rural migrant workers for placement into urban jobs in Kathmandu. Email/password authentication and user profiles use Supabase. Marketplace and agency demo data remains seeded/local unless a feature already reads or writes its corresponding Supabase table.
 
 Tech stack (required):
 - React + TypeScript + Vite + Tailwind CSS + shadcn/ui
-- No Supabase, no backend, no real authentication — use a mocked auth/session (e.g., a local context that fakes "logged in as Worker" / "logged in as Agency Staff" with a simple role switcher for demo purposes)
+- Supabase Auth for registration, login, session restoration, and logout; user profile records are stored in `public.profiles` and linked to `auth.users.id`
 - All data (users, listings, neighborhoods, placements, reviews) should live in local mock JSON/TypeScript data files, loaded into React state — structure this data to match the shape described below so it maps cleanly onto real database tables later
 - Organize API-like interactions behind a simple service/hook layer (e.g., useJobListings(), useNeighborhoods(), usePlacements()) that currently reads from mock data, so I can later swap the internals of these functions for real API/Supabase calls without changing any UI components
 
 Two user roles with separate UI flows (mock role switcher, no real auth):
 
 1. Migrant Worker view
-   - Login/register screens (UI only, no real validation needed beyond basic form handling)
+   - Login/register screens backed by Supabase Auth
    - Job listings page — browse mock listings, filterable by sector: hospitality, construction, retail
    - Cost-of-living calculator — select from 5–6 named Kathmandu neighborhoods (mock data), display estimated rent, food, and transport
    - "Realistic Budget Simulator" — input a wage + select neighborhood → show a budget breakdown (wage minus rent/food/transport) with a clear visual indicator (green = sufficient, red = insufficient)
@@ -19,7 +19,7 @@ Two user roles with separate UI flows (mock role switcher, no real auth):
    - Static labor-rights info page (working hours, minimum wage reference)
 
 2. Agency Staff view
-   - Login/register screens (UI only)
+   - Login/register screens backed by Supabase Auth
    - Candidate pipeline table — list of mock workers with status (applied, placed, active, exited)
    - Employer client management — list/add/edit employer records (name, sector, location, contact) stored in local state
    - Job listing management — create/edit listings tied to an employer and neighborhood (local state)
@@ -37,12 +37,12 @@ Mock data shape to use (so backend integration later is easy):
 
 Seed the mock data with 5–6 realistic Kathmandu neighborhoods, a handful of sample employers across the 3 sectors, several job listings, a few sample workers, and a few sample placements/reviews, so every screen looks populated and demoable immediately.
 
-Scope limits — do not add beyond this:
+Scope limits:
 - Kathmandu only, 3 sectors only (hospitality, construction, retail), 5–6 neighborhoods only
-- No real backend, no real auth, no payment integration, no chatbot, no automated job matching
+- No payment integration, chatbot, or automated job matching
 - Business model (agency pays per retained placement / subscription) should appear only as UI copy on the agency dashboard — no billing logic
 
-Design direction: Clean, high-contrast, mobile-first UI optimized for readability on low-end Android screens. Keep the agency dashboard scannable at a glance. Include a simple role switcher (Worker / Agency Staff) somewhere visible, like a toggle in the header, purely for demo navigation between the two views since there's no real auth yet.
+Design direction: Clean, high-contrast, mobile-first UI optimized for readability on low-end Android screens. Keep the agency dashboard scannable at a glance. The authenticated profile's role determines the application view.
 
 This project was built with [Lovable](https://lovable.dev).
 
@@ -64,3 +64,10 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+### Supabase authentication setup
+
+1. Create a Supabase project and enable the Email provider under **Authentication → Providers**.
+2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to your project's URL and public anon/publishable key. Never use a service-role key in this frontend.
+3. Apply `supabase/migrations/20261007120931_create_profiles.sql` to the project using the Supabase SQL Editor or Supabase CLI. The migration creates `public.profiles`, enables owner-only RLS, creates profiles from new Auth users, and backfills existing users.
+4. Start the app with `npm run dev`. Register with a real email address; if email confirmation is enabled, confirm the message before logging in.

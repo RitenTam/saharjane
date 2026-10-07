@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { RoleSwitcher } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { seo } from "@/lib/seo";
 
@@ -47,7 +46,6 @@ function Index() {
               </a>
             ))}
           </nav>
-          <RoleSwitcher />
           <Button asChild size="sm"><Link to="/login">Log in</Link></Button>
         </div>
         <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 pb-2 md:hidden" aria-label="Main">

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useNeighborhoods, useProfile } from "@/hooks/use-data";
+import { useAuth, useNeighborhoods, useProfile } from "@/hooks/use-data";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/profile")({
@@ -26,9 +26,11 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
 
 function Profile() {
   const { user, save } = useProfile();
+  const { changePassword } = useAuth();
   const { neighborhoods } = useNeighborhoods();
   const [form, setForm] = useState({ name: "", email: "", phone: "", neighborhoodId: "", landmark: "" });
   const [saved, setSaved] = useState(false);
+  const [profileError, setProfileError] = useState("");
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -41,7 +43,7 @@ function Profile() {
         neighborhoodId: user.neighborhoodId ?? "",
         landmark: user.landmark ?? "",
       });
-  }, [user?.id]);
+  }, [user]);
 
   if (!user)
     return (
@@ -55,12 +57,19 @@ function Profile() {
     setForm((f) => ({ ...f, [k]: v }));
   };
 
-  const submitPw = (e: React.FormEvent) => {
+  const submitPw = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pw.current || !pw.next) return setPwMsg({ ok: false, text: "Fill in all password fields." });
     if (pw.next !== pw.confirm) return setPwMsg({ ok: false, text: "New password and confirm do not match." });
-    setPw({ current: "", next: "", confirm: "" });
-    setPwMsg({ ok: true, text: "Password changed." });
+    if (pw.next.length < 6) return setPwMsg({ ok: false, text: "New password must be at least 6 characters." });
+
+    try {
+      await changePassword(pw.current, pw.next);
+      setPw({ current: "", next: "", confirm: "" });
+      setPwMsg({ ok: true, text: "Password changed." });
+    } catch (error) {
+      setPwMsg({ ok: false, text: error instanceof Error ? error.message : "Could not change your password. Please try again." });
+    }
   };
 
   return (
@@ -72,16 +81,25 @@ function Profile() {
             className="space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
-              save({ ...form, name: form.name.trim() || user.name });
-              setSaved(true);
+              void save({
+                name: form.name.trim() || user.name,
+                phone: form.phone,
+                neighborhoodId: form.neighborhoodId,
+                landmark: form.landmark,
+              }).then(() => {
+                setProfileError("");
+                setSaved(true);
+              }).catch((error: unknown) => {
+                setProfileError(error instanceof Error ? error.message : "Could not save your profile. Please try again.");
+              });
             }}
           >
             <h2 className="font-display text-xl">Your details</h2>
             <Field id="name" label="Full name">
               <Input id="name" value={form.name} onChange={(e) => set("name")(e.target.value)} required />
             </Field>
-            <Field id="email" label="Email">
-              <Input id="email" type="email" value={form.email} onChange={(e) => set("email")(e.target.value)} />
+            <Field id="email" label="Email" hint="Your email is managed by Supabase Auth.">
+              <Input id="email" type="email" value={form.email} readOnly />
             </Field>
             <Field id="phone" label="Phone number">
               <Input id="phone" type="tel" inputMode="tel" value={form.phone} onChange={(e) => set("phone")(e.target.value)} />
@@ -99,19 +117,20 @@ function Profile() {
             </Field>
             <Button type="submit" size="lg" className="w-full">Save profile</Button>
             {saved && <p role="status" className="font-semibold text-success">Profile saved.</p>}
+            {profileError && <p role="alert" className="font-semibold text-destructive">{profileError}</p>}
           </form>
         </Box>
         <Box>
           <form className="space-y-4" onSubmit={submitPw}>
             <h2 className="font-display text-xl">Change password</h2>
             <Field id="cur" label="Current password">
-              <Input id="cur" type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+              <Input id="cur" type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required />
             </Field>
             <Field id="new" label="New password">
-              <Input id="new" type="password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+              <Input id="new" type="password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} minLength={6} required />
             </Field>
             <Field id="conf" label="Confirm new password">
-              <Input id="conf" type="password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
+              <Input id="conf" type="password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} minLength={6} required />
             </Field>
             <Button type="submit" size="lg" variant="outline" className="w-full">Change password</Button>
             {pwMsg && <p role="status" className={pwMsg.ok ? "font-semibold text-success" : "font-semibold text-destructive"}>{pwMsg.text}</p>}

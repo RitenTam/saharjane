@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Sahar Jaane favicon">
+  <defs>
+    <linearGradient id="bg" x1="0%" x2="100%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0%" x2="100%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="52" fill="url(#bg)"/>
+  <circle cx="128" cy="128" r="88" fill="#162544" opacity="0.9"/>
+  <circle cx="92" cy="82" r="26" fill="url(#sun)"/>
+  <path d="M30 166L86 96L126 146L176 86L226 166V188H30V166Z" fill="#f59e0b"/>
+  <path d="M30 186L76 136L110 164L158 112L208 186H30Z" fill="#ffffff" opacity="0.96"/>
+  <path d="M92 196C100 174 116 167 128 167C141 167 156 174 164 196H92Z" fill="#fbbf24"/>
+  <path d="M118 118L130 144L146 118" fill="none" stroke="#1f2937" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M95 146C104 136 112 127 128 127C144 127 153 136 162 146" fill="none" stroke="#1f2937" stroke-width="10" stroke-linecap="round"/>
+</svg>

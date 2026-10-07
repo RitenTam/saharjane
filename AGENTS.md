@@ -10,6 +10,8 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
-- Frontend-only with mock data: seeds in `src/data/mock.ts`, in-memory state in `src/lib/store.tsx`; UI reads/writes only via hooks in `src/hooks/use-data.ts` — so a real backend can replace hook internals without touching UI.
+- Demo marketplace data remains seeded in `src/data/mock.ts` and in-memory in `src/lib/store.tsx`; UI reads/writes only via hooks in `src/hooks/use-data.ts`.
+- Authentication is real Supabase Auth. `src/lib/store.tsx` derives its session from `supabase.auth.onAuthStateChange`; user profiles are stored in `public.profiles` and keyed by the Supabase Auth user ID.
+- Never add mock login credentials, client-side role switching, or a second source of truth for authentication.
 - Retention risk logic lives in `computeRisk` (use-data.ts) — single source for listings, placements and the new-placement check.
 - Demo role switching uses the mocked session in the store; no real auth.
