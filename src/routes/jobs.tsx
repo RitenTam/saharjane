@@ -5,7 +5,7 @@ import { AppShell, PageHeader } from "@/components/AppShell";
 import { Box, Pill, riskTone, sectorLabel } from "@/components/Bits";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { computeRisk, npr, useEmployers, useJobListings, useNeighborhoods, usePlacements, useSession } from "@/hooks/use-data";
+import { computeRisk, npr, useApplications, useEmployers, useJobListings, useNeighborhoods, useSession } from "@/hooks/use-data";
 import { SECTORS, type JobListing, type Sector } from "@/data/mock";
 import { seo } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -21,9 +21,10 @@ const leftClass = (risk: string) =>
 function Jobs() {
   const [sector, setSector] = useState<Sector | "all">("all");
   const [openId, setOpenId] = useState<string | null>(null);
-  const { jobListings, getById: job } = useJobListings();
+  const { jobListings, loading: jobsLoading, error: jobsError, getById: job } = useJobListings();
   const { getById: emp } = useEmployers();
   const { getById: hood } = useNeighborhoods();
+  const { applications, loading: applicationsLoading, apply } = useApplications();
   const list = jobListings.filter((j) => sector === "all" || j.sector === sector);
   const open = openId ? job(openId) : undefined;
 
@@ -65,27 +66,52 @@ function Jobs() {
         })}
         {!list.length && <p className="text-muted-foreground">No jobs in this sector right now.</p>}
       </div>
+      {jobsLoading && <p role="status" className="mt-4 text-muted-foreground">Loading jobs…</p>}
+      {jobsError && <p role="alert" className="mt-4 font-semibold text-destructive">Could not load jobs from Supabase: {jobsError}</p>}
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>
-        {open && <JobDetail job={open} />}
+        {open && (
+          <JobDetail
+            job={open}
+            applied={applications.some((application) => application.jobId === open.id)}
+            applicationsLoading={applicationsLoading}
+            apply={() => apply(open.id)}
+          />
+        )}
       </Dialog>
     </AppShell>
   );
 }
 
-function JobDetail({ job: j }: { job: JobListing }) {
+function JobDetail({
+  job: j,
+  applied,
+  applicationsLoading,
+  apply,
+}: {
+  job: JobListing;
+  applied: boolean;
+  applicationsLoading: boolean;
+  apply: () => Promise<void>;
+}) {
+  const [applying, setApplying] = useState(false);
   const { getById: emp } = useEmployers();
   const { getById: hood } = useNeighborhoods();
   const { session } = useSession();
-  const { placements, apply } = usePlacements();
   const n = hood(j.neighborhoodId);
   const risk = computeRisk(j.wage, n);
   const left = n ? j.wage - (n.avgRent + n.avgFoodCost + n.avgTransportCost) : 0;
-  const applied = !!session && placements.some((p) => p.workerId === session.id && p.jobListingId === j.id);
 
-  const onApply = () => {
-    if (!session || applied) return;
-    apply(session.id, j.id, risk);
-    toast.success("Application submitted — the agency will contact you");
+  const onApply = async () => {
+    if (!session || applied || applying) return;
+    setApplying(true);
+    try {
+      await apply();
+      toast.success("Application submitted — the agency will contact you");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not submit your application.");
+    } finally {
+      setApplying(false);
+    }
   };
 
   const rows = n
@@ -131,8 +157,8 @@ function JobDetail({ job: j }: { job: JobListing }) {
           <p className="mt-2 text-sm text-muted-foreground">Application submitted — the agency will contact you.</p>
         </div>
       ) : (
-        <Button size="lg" className="w-full" onClick={onApply} disabled={!session}>
-          {session ? "Apply" : "Log in to apply"}
+        <Button size="lg" className="w-full" onClick={() => void onApply()} disabled={!session || applicationsLoading || applying}>
+          {applying ? "Submitting…" : session ? "Apply" : "Log in to apply"}
         </Button>
       )}
     </DialogContent>

@@ -26,17 +26,30 @@ function Listings() {
   const { neighborhoods, getById: hood } = useNeighborhoods();
   const [d, setD] = useState<Draft | null>(null);
 
-  const open = (j?: JobListing) =>
-    setD(j ? { ...j } : { title: "", sector: employers[0]!.sector, wage: 17300, neighborhoodId: neighborhoods[0]!.id, employerId: employers[0]!.id, vettedStatus: "pending", description: "" });
+  const open = (j?: JobListing) => {
+    if (j) {
+      setD({ ...j });
+      return;
+    }
+    if (!employers.length || !neighborhoods.length) {
+      toast.error("Add an employer and make sure neighborhoods are available before creating a listing.");
+      return;
+    }
+    setD({ title: "", sector: employers[0].sector, wage: 17300, neighborhoodId: neighborhoods[0].id, employerId: employers[0].id, vettedStatus: "pending", description: "" });
+  };
 
-  const save = (e: FormEvent) => {
+  const save = async (e: FormEvent) => {
     e.preventDefault();
     if (!d || !d.title.trim() || !d.wage) { toast.error("Title and wage are required"); return; }
     const sector = emp(d.employerId)?.sector ?? d.sector;
-    if (d.id) update({ ...d, sector, id: d.id });
-    else create({ ...d, sector });
-    toast.success("Listing saved");
-    setD(null);
+    try {
+      if (d.id) await update({ ...d, sector, id: d.id });
+      else await create({ ...d, sector });
+      toast.success("Listing saved");
+      setD(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save the listing.");
+    }
   };
 
   return (

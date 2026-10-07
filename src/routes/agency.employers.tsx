@@ -9,8 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useEmployers } from "@/hooks/use-data";
-import { AGENCY_ID, SECTORS, type Employer, type Sector } from "@/data/mock";
+import { useEmployers, useSession } from "@/hooks/use-data";
+import { SECTORS, type Employer, type Sector } from "@/data/mock";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/agency/employers")({
@@ -18,24 +18,35 @@ export const Route = createFileRoute("/agency/employers")({
   component: Employers,
 });
 
-const blank = { name: "", sector: "hospitality" as Sector, location: "", contact: "", createdByAgencyId: AGENCY_ID };
+const blank = (agencyId: string) => ({ name: "", sector: "hospitality" as Sector, location: "", contact: "", createdByAgencyId: agencyId });
 
 function Employers() {
   const { employers, create, update } = useEmployers();
+  const { session } = useSession();
   const [editing, setEditing] = useState<Employer | Omit<Employer, "id"> | null>(null);
 
-  const save = (e: FormEvent) => {
+  const save = async (e: FormEvent) => {
     e.preventDefault();
     if (!editing || !editing.name.trim() || !editing.location.trim()) { toast.error("Name and location are required"); return; }
-    if ("id" in editing) update(editing);
-    else create(editing);
-    toast.success("Employer saved");
-    setEditing(null);
+    try {
+      if ("id" in editing) await update(editing);
+      else await create(editing);
+      toast.success("Employer saved");
+      setEditing(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save the employer.");
+    }
   };
 
   return (
     <AppShell>
-      <PageHeader title="Employers" sub={`${employers.length} clients`} action={<Button size="lg" onClick={() => setEditing({ ...blank })}>+ Add employer</Button>} />
+      <PageHeader title="Employers" sub={`${employers.length} clients`} action={<Button size="lg" onClick={() => {
+        if (!session || session.role !== "agency_staff") {
+          toast.error("Sign in as an agency to add an employer.");
+          return;
+        }
+        setEditing(blank(session.id));
+      }}>+ Add employer</Button>} />
       <div className="rounded-lg border-2 border-foreground bg-card">
         <Table>
           <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Sector</TableHead><TableHead className="hidden sm:table-cell">Location</TableHead><TableHead className="hidden md:table-cell">Contact</TableHead><TableHead /></TableRow></TableHeader>

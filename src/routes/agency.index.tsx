@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { toast } from "sonner";
 import { AppShell, PageHeader } from "@/components/AppShell";
-import { Box } from "@/components/Bits";
+import { Box, Pill } from "@/components/Bits";
 import { Button } from "@/components/ui/button";
-import { usePlacements, useWorkers } from "@/hooks/use-data";
+import { APPLICATION_STATUS_LABEL, useApplications, usePlacements, type ApplicationStatus } from "@/hooks/use-data";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/agency/")({
@@ -12,7 +14,8 @@ export const Route = createFileRoute("/agency/")({
 
 function Dashboard() {
   const { placements } = usePlacements();
-  const { workers } = useWorkers();
+  const { applications, loading: applicationsLoading, error: applicationsError, updateStatus } = useApplications();
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const retained = placements.filter((p) => p.status === "retained_30").length;
   const exited = placements.filter((p) => p.status === "exited_early").length;
   const active = placements.filter((p) => p.status === "active").length;
@@ -25,8 +28,20 @@ function Dashboard() {
     ["Retention rate", `${rate}%`, "retained 30+ days of decided"],
     ["Placements", placements.length, "all time"],
     ["Active (<30d)", active, "watch closely"],
-    ["Applicants", workers.filter((w) => w.pipelineStatus === "applied").length, "waiting to place"],
+    ["Applicants", applications.filter((application) => application.status === "pending").length, "waiting for a decision"],
   ] as const;
+
+  const decide = async (applicationId: string, status: ApplicationStatus) => {
+    setUpdatingId(applicationId);
+    try {
+      await updateStatus(applicationId, status);
+      toast.success(`Application ${APPLICATION_STATUS_LABEL[status].toLowerCase()}.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update the application.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   return (
     <AppShell>
@@ -40,6 +55,67 @@ function Dashboard() {
           </div>
         ))}
       </div>
+      <section className="mt-6">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-2xl">Job applications</h2>
+            <p className="text-sm text-muted-foreground">Applications submitted to jobs owned by your agency.</p>
+          </div>
+        </div>
+        {applicationsError && (
+          <p role="alert" className="mb-3 font-semibold text-destructive">Could not load applications: {applicationsError}</p>
+        )}
+        {applicationsLoading ? (
+          <Box><p role="status">Loading applications…</p></Box>
+        ) : applications.length === 0 ? (
+          <Box><p>No applications have been submitted for your jobs yet.</p></Box>
+        ) : (
+          <ul className="grid gap-3">
+            {applications.map((application) => (
+              <li key={application.id}>
+                <Box>
+                  <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-display text-xl">{application.workerName}</h3>
+                        <Pill tone={application.status === "accepted" ? "green" : application.status === "rejected" ? "red" : application.status === "on_hold" ? "amber" : "blue"}>
+                          {APPLICATION_STATUS_LABEL[application.status]}
+                        </Pill>
+                      </div>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {[application.workerPhone, application.workerEmail].filter(Boolean).join(" · ") || "Worker contact unavailable"}
+                      </p>
+                      <p className="mt-3 font-semibold">{application.jobTitle}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {[application.employerName, application.jobLocation].filter(Boolean).join(" · ") || "Job details unavailable"}
+                        {application.wage !== null && ` · Rs ${Math.round(application.wage).toLocaleString("en-IN")}/month`}
+                      </p>
+                      <p className="mt-2 text-sm text-muted-foreground">Applied {new Date(application.createdAt).toLocaleDateString()}</p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap gap-2">
+                      {([
+                        ["accepted", "Accept"],
+                        ["rejected", "Reject"],
+                        ["on_hold", "Put on Hold"],
+                      ] as const).map(([status, label]) => (
+                        <Button
+                          key={status}
+                          size="sm"
+                          variant={application.status === status ? "default" : "outline"}
+                          disabled={updatingId === application.id || application.status === status}
+                          onClick={() => void decide(application.id, status)}
+                        >
+                          {updatingId === application.id ? "Saving…" : label}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                </Box>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <Box className="mt-4">
         <h2 className="font-bold">Placement outcomes</h2>
         <div className="mt-3 flex h-10 overflow-hidden rounded-md border-2 border-foreground" role="img" aria-label={`${retained} retained, ${active} active, ${exited} exited`}>

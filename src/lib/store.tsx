@@ -11,8 +11,6 @@ interface Store {
   profileError: string | null;
   logout: () => Promise<void>;
   setSession: React.Dispatch<React.SetStateAction<User | null>>;
-  readNotificationIds: string[];
-  setReadNotificationIds: React.Dispatch<React.SetStateAction<string[]>>;
   users: User[];
   neighborhoods: Neighborhood[];
   employers: Employer[];
@@ -37,7 +35,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [profileError, setProfileError] = useState<string | null>(null);
-  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -105,8 +102,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         profileError,
         logout,
         setSession,
-        readNotificationIds,
-        setReadNotificationIds,
         users,
         neighborhoods: seed.neighborhoods,
         employers,

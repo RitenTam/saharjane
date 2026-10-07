@@ -2,6 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useNotifications, useSession } from "@/hooks/use-data";
 import { Bell } from "lucide-react";
+import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const workerNav = [
@@ -23,9 +24,13 @@ const agencyNav = [
 ] as const;
 
 function NotificationBell() {
-  const { items, unread, markAllRead } = useNotifications();
+  const { items, unread, error, markAllRead } = useNotifications();
   return (
-    <Popover onOpenChange={(o) => o && markAllRead()}>
+    <Popover onOpenChange={(open) => {
+      if (open) void markAllRead().catch((reason: unknown) => {
+        toast.error(reason instanceof Error ? reason.message : "Could not mark notifications as read.");
+      });
+    }}>
       <PopoverTrigger asChild>
         <button className="relative grid h-9 w-9 place-items-center rounded-md border-2 border-foreground" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
           <Bell className="h-4 w-4" />
@@ -36,6 +41,7 @@ function NotificationBell() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 border-2 border-foreground p-0">
         <p className="border-b px-4 py-2 font-display">Notifications</p>
+        {error && <p role="alert" className="px-4 py-3 text-sm text-destructive">Could not load notifications: {error}</p>}
         {items.length === 0 ? (
           <p className="px-4 py-3 text-sm text-muted-foreground">No updates yet.</p>
         ) : (

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useStore, uid } from "@/lib/store";
 import { profileToUser, type ProfileRow } from "@/lib/auth-profile";
-import { employers as seedEmployers, jobListings as seedJobListings, neighborhoods as seedNeighborhoods, placements as seedPlacements, reviews as seedReviews, type Employer, type JobListing, type Neighborhood, type Placement, type Review, type Role, type User } from "@/data/mock";
+import { neighborhoods as seedNeighborhoods, placements as seedPlacements, reviews as seedReviews, type Employer, type JobListing, type Neighborhood, type Placement, type Review, type Role, type User } from "@/data/mock";
 import { supabase } from "@/lib/supabaseClient";
 
 export const npr = (n: number) => `Rs ${Math.round(n).toLocaleString("en-IN")}`;
@@ -178,17 +178,30 @@ type EmployerRow = {
   location?: string;
   contact?: string;
   createdByAgencyId?: string;
+  created_by_agency?: string;
 };
 
 function normalizeEmployer(row: EmployerRow): Employer | null {
-  if (!row.id || !row.name || !row.sector || !row.location || !row.contact || !row.createdByAgencyId) return null;
+  const createdByAgencyId = row.createdByAgencyId ?? row.created_by_agency;
+  if (!row.id || !row.name || !row.sector || !row.location || !row.contact || !createdByAgencyId) return null;
   return {
     id: row.id,
     name: row.name,
     sector: row.sector,
     location: row.location,
     contact: row.contact,
-    createdByAgencyId: row.createdByAgencyId,
+    createdByAgencyId,
+  };
+}
+
+function toEmployerRow(employer: Employer): Record<string, unknown> {
+  return {
+    id: employer.id,
+    name: employer.name,
+    sector: employer.sector,
+    location: employer.location,
+    contact: employer.contact,
+    created_by_agency: employer.createdByAgencyId,
   };
 }
 
@@ -309,9 +322,11 @@ function toReviewRow(review: Review): Record<string, unknown> {
 }
 
 export function useEmployers() {
-  const [employers, setEmployers] = useState<Employer[]>(() => [...seedEmployers]);
+  const { authLoading } = useStore();
+  const [employers, setEmployers] = useState<Employer[]>([]);
 
   useEffect(() => {
+    if (authLoading) return;
     let cancelled = false;
 
     const loadEmployers = async () => {
@@ -326,11 +341,6 @@ export function useEmployers() {
 
       const rows = (data ?? []).map((row) => normalizeEmployer(row as EmployerRow)).filter((row): row is Employer => row !== null);
 
-      if (rows.length === 0) {
-        console.warn("Supabase returned no employers; keeping the seeded fallback data for now.");
-        return;
-      }
-
       setEmployers(rows);
     };
 
@@ -339,41 +349,46 @@ export function useEmployers() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [authLoading]);
 
   const persistEmployer = async (employer: Employer, mode: "create" | "update") => {
-    const query = mode === "create" ? supabase.from("employers").insert(employer).select().single() : supabase.from("employers").update(employer).eq("id", employer.id).select().single();
+    const payload = toEmployerRow(employer);
+    const query = mode === "create" ? supabase.from("employers").insert(payload).select().single() : supabase.from("employers").update(payload).eq("id", employer.id).select().single();
     const { data, error } = await query;
 
     if (error) {
       console.error(`Failed to ${mode} employer in Supabase`, error);
-      return null;
+      throw error;
     }
 
-    return normalizeEmployer(data as EmployerRow);
+    const saved = normalizeEmployer(data as EmployerRow);
+    if (!saved) throw new Error("Supabase returned an employer with missing required fields.");
+    return saved;
   };
 
   return {
     employers,
     getById: (id: string) => employers.find((e) => e.id === id),
     create: async (e: Omit<Employer, "id">) => {
-      const employer = { ...e, id: uid("e") };
+      const employer = { ...e, id: crypto.randomUUID() };
       const saved = await persistEmployer(employer, "create");
-      if (!saved) return;
       setEmployers((prev) => [...prev, saved]);
     },
     update: async (e: Employer) => {
       const saved = await persistEmployer(e, "update");
-      if (!saved) return;
       setEmployers((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
     },
   };
 }
 
 export function useJobListings() {
-  const [jobListings, setJobListings] = useState<JobListing[]>(() => [...seedJobListings]);
+  const { authLoading } = useStore();
+  const [jobListings, setJobListings] = useState<JobListing[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (authLoading) return;
     let cancelled = false;
 
     const loadJobListings = async () => {
@@ -383,17 +398,16 @@ export function useJobListings() {
 
       if (error) {
         console.error("Failed to load job listings from Supabase", error);
+        setError(error.message);
+        setJobListings([]);
+        setLoading(false);
         return;
       }
 
       const rows = (data ?? []).map((row) => normalizeJobListing(row as JobListingRow)).filter((row): row is JobListing => row !== null);
-
-      if (rows.length === 0) {
-        console.warn("Supabase returned no job listings; keeping the seeded fallback data for now.");
-        return;
-      }
-
       setJobListings(rows);
+      setError(null);
+      setLoading(false);
     };
 
     void loadJobListings();
@@ -401,7 +415,7 @@ export function useJobListings() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [authLoading]);
 
   const persistJobListing = async (jobListing: JobListing, mode: "create" | "update") => {
     const payload = toJobListingRow(jobListing);
@@ -410,24 +424,26 @@ export function useJobListings() {
 
     if (error) {
       console.error(`Failed to ${mode} job listing in Supabase`, error);
-      return null;
+      throw error;
     }
 
-    return normalizeJobListing(data as JobListingRow);
+    const saved = normalizeJobListing(data as JobListingRow);
+    if (!saved) throw new Error("Supabase returned a job listing with missing required fields.");
+    return saved;
   };
 
   return {
     jobListings,
+    loading,
+    error,
     getById: (id: string) => jobListings.find((j) => j.id === id),
     create: async (j: Omit<JobListing, "id">) => {
-      const jobListing = { ...j, id: uid("j") };
+      const jobListing = { ...j, id: crypto.randomUUID() };
       const saved = await persistJobListing(jobListing, "create");
-      if (!saved) return;
       setJobListings((prev) => [...prev, saved]);
     },
     update: async (j: JobListing) => {
       const saved = await persistJobListing(j, "update");
-      if (!saved) return;
       setJobListings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
     },
   };
@@ -490,20 +506,6 @@ export function usePlacements() {
       if (!saved) return;
       setPlacements((prev) => [saved, ...prev]);
       setUsers((prev) => prev.map((u) => (u.id === saved.workerId ? { ...u, pipelineStatus: "placed" } : u)));
-    },
-    /** Worker applies to a job: records an "applied" placement without changing pipeline status. */
-    apply: async (workerId: string, jobListingId: string, riskFlag: Placement["riskFlag"]) => {
-      const placement: Placement = {
-        id: uid("p"),
-        workerId,
-        jobListingId,
-        status: "applied",
-        placementDate: new Date().toISOString().slice(0, 10),
-        riskFlag,
-      };
-      const saved = await persistPlacement(placement, "create");
-      if (!saved) return;
-      setPlacements((prev) => [saved, ...prev]);
     },
     updateStatus: async (id: string, status: Placement["status"]) => {
       const current = placements.find((x) => x.id === id);
@@ -581,6 +583,207 @@ export const STATUS_LABEL: Record<Placement["status"], string> = {
   exited_early: "Ended",
 };
 
+export type ApplicationStatus = "pending" | "accepted" | "rejected" | "on_hold";
+
+export const APPLICATION_STATUS_LABEL: Record<ApplicationStatus, string> = {
+  pending: "Pending",
+  accepted: "Accepted",
+  rejected: "Rejected",
+  on_hold: "On Hold",
+};
+
+export interface JobApplication {
+  id: string;
+  workerId: string;
+  workerName: string;
+  workerPhone: string;
+  workerEmail: string;
+  jobId: string;
+  jobTitle: string;
+  employerName: string;
+  jobLocation: string;
+  wage: number | null;
+  agencyId: string;
+  status: ApplicationStatus;
+  createdAt: string;
+}
+
+type ApplicationRow = {
+  id?: string;
+  worker_id?: string;
+  job_id?: string;
+  agency_id?: string;
+  status?: ApplicationStatus;
+  created_at?: string;
+};
+
+type ApplicantProfileRow = {
+  id: string;
+  full_name?: string | null;
+  phone?: string | null;
+  email?: string | null;
+};
+
+async function loadApplications(user: User, role: Role): Promise<JobApplication[]> {
+  const { data, error } = await supabase
+    .from("applications")
+    .select("*")
+    .eq(role === "worker" ? "worker_id" : "agency_id", user.id)
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  const rows = (data ?? []) as ApplicationRow[];
+  const validRows = rows.filter(
+    (row): row is ApplicationRow & Required<Pick<ApplicationRow, "id" | "worker_id" | "job_id" | "agency_id" | "status" | "created_at">> =>
+      !!row.id && !!row.worker_id && !!row.job_id && !!row.agency_id && !!row.status && !!row.created_at,
+  );
+  if (validRows.length !== rows.length) {
+    throw new Error("Supabase returned an application with missing required details.");
+  }
+
+  const workerIds = [...new Set(validRows.map((row) => row.worker_id))];
+  const jobIds = [...new Set(validRows.map((row) => row.job_id))];
+  let profiles: ApplicantProfileRow[] = [];
+  if (role === "agency_staff") {
+    const result = await supabase.from("profiles").select("id, full_name, phone, email").in("id", workerIds);
+    if (result.error) throw result.error;
+    profiles = (result.data ?? []) as ApplicantProfileRow[];
+  }
+
+  const jobsResult = jobIds.length
+    ? await supabase.from("job_listings").select("*").in("id", jobIds)
+    : { data: [], error: null };
+  if (jobsResult.error) throw jobsResult.error;
+  const jobs = (jobsResult.data ?? [])
+    .map((row) => normalizeJobListing(row as JobListingRow))
+    .filter((row): row is JobListing => row !== null);
+
+  const employerIds = [...new Set(jobs.map((job) => job.employerId).filter(Boolean))];
+  const employersResult = employerIds.length
+    ? await supabase.from("employers").select("*").in("id", employerIds)
+    : { data: [], error: null };
+  if (employersResult.error) throw employersResult.error;
+  const employerNames = new Map(
+    (employersResult.data ?? []).map((row) => {
+      const employer = row as { id?: string; name?: string };
+      return [employer.id ?? "", employer.name ?? ""];
+    }),
+  );
+  const neighborhoodIds = [...new Set(jobs.map((job) => job.neighborhoodId).filter(Boolean))];
+  const neighborhoodsResult = neighborhoodIds.length
+    ? await supabase.from("neighborhoods").select("id, name").in("id", neighborhoodIds)
+    : { data: [], error: null };
+  if (neighborhoodsResult.error) throw neighborhoodsResult.error;
+  const neighborhoodNames = new Map(
+    (neighborhoodsResult.data ?? []).map((row) => [row.id as string, row.name as string]),
+  );
+  const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
+  const jobById = new Map(jobs.map((job) => [job.id, job]));
+
+  return validRows.map((row) => {
+    const job = jobById.get(row.job_id);
+    const profile = profileById.get(row.worker_id);
+    const status = row.status;
+    if (!["pending", "accepted", "rejected", "on_hold"].includes(status)) {
+      throw new Error(`Supabase returned an unsupported application status: ${status}`);
+    }
+
+    return {
+      id: row.id,
+      workerId: row.worker_id,
+      workerName: role === "worker" ? user.name : profile?.full_name ?? "Worker profile unavailable",
+      workerPhone: role === "worker" ? user.phone ?? "" : profile?.phone ?? "",
+      workerEmail: role === "worker" ? user.email ?? "" : profile?.email ?? "",
+      jobId: row.job_id,
+      jobTitle: job?.title ?? "Job details unavailable",
+      employerName: job ? employerNames.get(job.employerId) ?? "" : "",
+      jobLocation: job ? neighborhoodNames.get(job.neighborhoodId) ?? job.neighborhoodId : "",
+      wage: job?.wage ?? null,
+      agencyId: row.agency_id,
+      status,
+      createdAt: row.created_at,
+    };
+  });
+}
+
+export function useApplications() {
+  const { session, role } = useStore();
+  const [applications, setApplications] = useState<JobApplication[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!session) {
+      setApplications([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    void loadApplications(session, role).then(
+      (records) => {
+        if (cancelled) return;
+        setApplications(records);
+        setLoading(false);
+      },
+      (reason: unknown) => {
+        if (cancelled) return;
+        console.error("Failed to load applications from Supabase", reason);
+        setError(reason instanceof Error ? reason.message : "Could not load applications.");
+        setLoading(false);
+      },
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [role, session]);
+
+  return {
+    applications,
+    loading,
+    error,
+    apply: async (jobId: string) => {
+      if (!session || role !== "worker") throw new Error("Sign in as a worker to apply for a job.");
+
+      const { error: insertError } = await supabase
+        .from("applications")
+        .insert({ worker_id: session.id, job_id: jobId });
+
+      if (insertError) {
+        if (insertError.code === "23505") {
+          throw new Error("You have already applied for this job.");
+        }
+        console.error("Failed to submit job application to Supabase", insertError);
+        throw new Error(insertError.message);
+      }
+
+      setApplications(await loadApplications(session, role));
+    },
+    updateStatus: async (applicationId: string, status: ApplicationStatus) => {
+      if (!session || role !== "agency_staff") throw new Error("Sign in as an agency to manage applications.");
+
+      const { error: updateError } = await supabase
+        .from("applications")
+        .update({ status })
+        .eq("id", applicationId)
+        .eq("agency_id", session.id)
+        .select("id")
+        .single();
+
+      if (updateError) {
+        console.error("Failed to update application status in Supabase", updateError);
+        throw new Error(updateError.message);
+      }
+
+      setApplications(await loadApplications(session, role));
+    },
+  };
+}
+
 /** Update the authenticated user's own Supabase profile. */
 export function useProfile() {
   const { session, setSession } = useStore();
@@ -613,27 +816,66 @@ export function useProfile() {
   };
 }
 
-/** Applications of the current worker, newest first. */
-export function useMyApplications() {
-  const { session, placements } = useStore();
-  return session ? placements.filter((p) => p.workerId === session.id) : [];
-}
-
-/** In-app notifications derived from the worker's placement statuses. */
 export function useNotifications() {
-  const { readNotificationIds, setReadNotificationIds, jobListings } = useStore();
-  const apps = useMyApplications();
-  const items = apps
-    .filter((p) => p.status !== "applied")
-    .map((p) => ({
-      id: `${p.id}:${p.status}`,
-      text: `Your application for ${jobListings.find((j) => j.id === p.jobListingId)?.title ?? "a job"} is ${STATUS_LABEL[p.status]}`,
-      status: p.status,
-    }));
-  const unread = items.filter((i) => !readNotificationIds.includes(i.id)).length;
+  const { session, role } = useStore();
+  const [items, setItems] = useState<Array<{ id: string; text: string; status: ApplicationStatus; readAt: string | null }>>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!session || role !== "worker") {
+      setItems([]);
+      return;
+    }
+
+    void supabase
+      .from("notifications")
+      .select("id, status, message, read_at")
+      .eq("worker_id", session.id)
+      .order("created_at", { ascending: false })
+      .limit(20)
+      .then(({ data, error: queryError }) => {
+        if (cancelled) return;
+        if (queryError) {
+          console.error("Failed to load notifications from Supabase", queryError);
+          setError(queryError.message);
+          return;
+        }
+        setError(null);
+        setItems((data ?? []).map((row) => ({
+          id: row.id,
+          text: row.message,
+          status: row.status as ApplicationStatus,
+          readAt: row.read_at,
+        })));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [role, session]);
+
+  const unread = items.filter((item) => !item.readAt).length;
   return {
     items,
     unread,
-    markAllRead: () => setReadNotificationIds((r) => [...new Set([...r, ...items.map((i) => i.id)])]),
+    error,
+    markAllRead: async () => {
+      const unreadIds = items.filter((item) => !item.readAt).map((item) => item.id);
+      if (!unreadIds.length) return;
+
+      const { error: updateError } = await supabase
+        .from("notifications")
+        .update({ read_at: new Date().toISOString() })
+        .in("id", unreadIds)
+        .eq("worker_id", session?.id ?? "");
+      if (updateError) {
+        console.error("Failed to mark notifications read in Supabase", updateError);
+        throw updateError;
+      }
+
+      const readAt = new Date().toISOString();
+      setItems((current) => current.map((item) => unreadIds.includes(item.id) ? { ...item, readAt } : item));
+    },
   };
 }
