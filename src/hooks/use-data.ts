@@ -6,6 +6,8 @@ import { neighborhoods as seedNeighborhoods, placements as seedPlacements, revie
 import { supabase } from "@/lib/supabaseClient";
 
 export const npr = (n: number) => `Rs ${Math.round(n).toLocaleString("en-IN")}`;
+export const trainingFeeLabel = (fee: number) =>
+  fee === 0 ? "Free" : `Rs ${fee.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 export function monthlyCost(n: Neighborhood) {
   return n.avgRent + n.avgFoodCost + n.avgTransportCost;
@@ -780,6 +782,316 @@ export function useApplications() {
       }
 
       setApplications(await loadApplications(session, role));
+    },
+  };
+}
+
+export type TrainingApplicationStatus = "pending" | "accepted" | "rejected";
+
+export interface TrainingProgram {
+  id: string;
+  ownerAgencyId: string;
+  title: string;
+  description: string;
+  duration: string;
+  deliveryMode: "in_person" | "online";
+  location: string;
+  instructorProvider: string;
+  startDate: string;
+  capacity: number;
+  seatsFilled: number;
+  fee: number;
+}
+
+export interface TrainingApplication {
+  id: string;
+  trainingId: string;
+  workerId: string;
+  workerName: string;
+  workerPhone: string;
+  workerEmail: string;
+  status: TrainingApplicationStatus;
+  createdAt: string;
+}
+
+type TrainingProgramRow = {
+  id?: string;
+  owner_agency_id?: string;
+  title?: string;
+  description?: string | null;
+  duration?: string;
+  delivery_mode?: "in_person" | "online";
+  location?: string;
+  instructor_provider?: string;
+  start_date?: string;
+  capacity?: number | string;
+  seats_filled?: number | string;
+  fee?: number | string;
+};
+
+type TrainingApplicationRow = {
+  id?: string;
+  training_id?: string;
+  worker_id?: string;
+  status?: TrainingApplicationStatus;
+  created_at?: string;
+};
+
+type TrainingApplicantProfileRow = {
+  id: string;
+  full_name?: string | null;
+  phone?: string | null;
+  email?: string | null;
+};
+
+type TrainingSupabaseError = {
+  code?: string;
+  message: string;
+  status?: number;
+};
+
+function trainingErrorMessage(error: TrainingSupabaseError): string {
+  const missingTrainingTable =
+    error.code === "PGRST205" ||
+    error.code === "42P01" ||
+    (error.status === 404 && /training_(programs|applications)/i.test(error.message)) ||
+    /training_(programs|applications).*(schema cache|does not exist|not found)/i.test(error.message);
+
+  if (missingTrainingTable) {
+    return "Training tables are missing from this Supabase project. Apply supabase/migrations/20261007150000_training_programs.sql in the Supabase SQL Editor, then reload this page.";
+  }
+
+  return error.message;
+}
+
+function normalizeTrainingProgram(row: TrainingProgramRow): TrainingProgram | null {
+  const capacity = Number(row.capacity);
+  const seatsFilled = Number(row.seats_filled);
+  const fee = Number(row.fee);
+  if (
+    !row.id ||
+    !row.owner_agency_id ||
+    !row.title ||
+    !row.duration ||
+    (row.delivery_mode !== "in_person" && row.delivery_mode !== "online") ||
+    !row.instructor_provider ||
+    !row.start_date ||
+    !Number.isInteger(capacity) ||
+    capacity < 1 ||
+    !Number.isInteger(seatsFilled) ||
+    seatsFilled < 0 ||
+    !Number.isFinite(fee) ||
+    fee < 0
+  ) {
+    return null;
+  }
+
+  return {
+    id: row.id,
+    ownerAgencyId: row.owner_agency_id,
+    title: row.title,
+    description: row.description ?? "",
+    duration: row.duration,
+    deliveryMode: row.delivery_mode,
+    location: row.location ?? "",
+    instructorProvider: row.instructor_provider,
+    startDate: row.start_date,
+    capacity,
+    seatsFilled,
+    fee,
+  };
+}
+
+async function loadTrainingData(user: User, role: Role): Promise<{
+  programs: TrainingProgram[];
+  applications: TrainingApplication[];
+}> {
+  const [programsResult, applicationsResult] = await Promise.all([
+    supabase.from("training_programs").select("*").order("start_date", { ascending: true }),
+    supabase.from("training_applications").select("*").order("created_at", { ascending: false }),
+  ]);
+  if (programsResult.error) throw new Error(trainingErrorMessage(programsResult.error));
+  if (applicationsResult.error) throw new Error(trainingErrorMessage(applicationsResult.error));
+
+  const programRows = programsResult.data ?? [];
+  const programs = programRows
+    .map((row) => normalizeTrainingProgram(row as TrainingProgramRow))
+    .filter((row): row is TrainingProgram => row !== null);
+  if (programs.length !== programRows.length) {
+    throw new Error("Supabase returned a training program with missing or invalid details.");
+  }
+  const rows = (applicationsResult.data ?? []) as TrainingApplicationRow[];
+  const validRows = rows.filter(
+    (row): row is TrainingApplicationRow & Required<Pick<TrainingApplicationRow, "id" | "training_id" | "worker_id" | "status" | "created_at">> =>
+      !!row.id && !!row.training_id && !!row.worker_id && !!row.status && !!row.created_at,
+  );
+  if (validRows.length !== rows.length) {
+    throw new Error("Supabase returned a training application with missing required details.");
+  }
+
+  const profilesResult = role === "agency_staff" && validRows.length
+    ? await supabase.from("profiles").select("id, full_name, phone, email").in("id", [...new Set(validRows.map((row) => row.worker_id))])
+    : { data: [], error: null };
+  if (profilesResult.error) throw profilesResult.error;
+  const profiles = new Map(
+    ((profilesResult.data ?? []) as TrainingApplicantProfileRow[]).map((profile) => [profile.id, profile]),
+  );
+
+  const applications = validRows.map((row) => {
+    if (!["pending", "accepted", "rejected"].includes(row.status)) {
+      throw new Error(`Supabase returned an unsupported training application status: ${row.status}`);
+    }
+    const profile = profiles.get(row.worker_id);
+    return {
+      id: row.id,
+      trainingId: row.training_id,
+      workerId: row.worker_id,
+      workerName: role === "worker" ? user.name : profile?.full_name ?? "Worker profile unavailable",
+      workerPhone: role === "worker" ? user.phone ?? "" : profile?.phone ?? "",
+      workerEmail: role === "worker" ? user.email ?? "" : profile?.email ?? "",
+      status: row.status,
+      createdAt: row.created_at,
+    };
+  });
+
+  return { programs, applications };
+}
+
+function toTrainingProgramRow(program: Omit<TrainingProgram, "id" | "ownerAgencyId" | "seatsFilled">) {
+  return {
+    title: program.title.trim(),
+    description: program.description.trim(),
+    duration: program.duration.trim(),
+    delivery_mode: program.deliveryMode,
+    location: program.deliveryMode === "online" ? "" : program.location.trim(),
+    instructor_provider: program.instructorProvider.trim(),
+    start_date: program.startDate,
+    capacity: program.capacity,
+    fee: program.fee,
+  };
+}
+
+export function useTrainingPrograms() {
+  const { session, role } = useStore();
+  const [programs, setPrograms] = useState<TrainingProgram[]>([]);
+  const [applications, setApplications] = useState<TrainingApplication[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = async () => {
+    if (!session) throw new Error("Sign in to view training programs.");
+    const result = await loadTrainingData(session, role);
+    setPrograms(result.programs);
+    setApplications(result.applications);
+    setError(null);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!session) {
+      setPrograms([]);
+      setApplications([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    void loadTrainingData(session, role).then(
+      (result) => {
+        if (cancelled) return;
+        setPrograms(result.programs);
+        setApplications(result.applications);
+        setLoading(false);
+      },
+      (reason: unknown) => {
+        if (cancelled) return;
+        console.error("Failed to load training programs from Supabase", reason);
+        setError(reason instanceof Error ? reason.message : "Could not load training programs.");
+        setLoading(false);
+      },
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [role, session]);
+
+  return {
+    programs,
+    applications,
+    loading,
+    error,
+    create: async (program: Omit<TrainingProgram, "id" | "ownerAgencyId" | "seatsFilled">) => {
+      if (!session || role !== "agency_staff") throw new Error("Sign in as an agency to create a training program.");
+      const { data, error: insertError } = await supabase
+        .from("training_programs")
+        .insert(toTrainingProgramRow(program))
+        .select("*")
+        .single();
+      if (insertError) {
+        console.error("Failed to create training program in Supabase", insertError);
+        throw new Error(trainingErrorMessage(insertError));
+      }
+      const saved = normalizeTrainingProgram(data as TrainingProgramRow);
+      if (!saved) throw new Error("Supabase saved a training program with missing or invalid details.");
+      setPrograms((current) => [...current, saved].sort((a, b) => a.startDate.localeCompare(b.startDate)));
+    },
+    update: async (program: TrainingProgram) => {
+      if (!session || role !== "agency_staff") throw new Error("Sign in as an agency to update a training program.");
+      const { error: updateError } = await supabase
+        .from("training_programs")
+        .update(toTrainingProgramRow(program))
+        .eq("id", program.id)
+        .select("id")
+        .single();
+      if (updateError) {
+        console.error("Failed to update training program in Supabase", updateError);
+        throw new Error(trainingErrorMessage(updateError));
+      }
+      await refresh();
+    },
+    remove: async (programId: string) => {
+      if (!session || role !== "agency_staff") throw new Error("Sign in as an agency to remove a training program.");
+      const { error: deleteError } = await supabase
+        .from("training_programs")
+        .delete()
+        .eq("id", programId)
+        .select("id")
+        .single();
+      if (deleteError) {
+        console.error("Failed to delete training program from Supabase", deleteError);
+        throw new Error(trainingErrorMessage(deleteError));
+      }
+      await refresh();
+    },
+    apply: async (trainingId: string) => {
+      if (!session || role !== "worker") throw new Error("Sign in as a worker to apply for a training program.");
+      const { error: insertError } = await supabase
+        .from("training_applications")
+        .insert({ training_id: trainingId, worker_id: session.id });
+      if (insertError) {
+        if (insertError.code === "23505") {
+          throw new Error("You have already applied for this training program.");
+        }
+        console.error("Failed to apply for training program in Supabase", insertError);
+        throw new Error(trainingErrorMessage(insertError));
+      }
+      await refresh();
+    },
+    updateApplicationStatus: async (applicationId: string, status: TrainingApplicationStatus) => {
+      if (!session || role !== "agency_staff") throw new Error("Sign in as an agency to manage training applications.");
+      const { error: updateError } = await supabase
+        .from("training_applications")
+        .update({ status })
+        .eq("id", applicationId)
+        .select("id")
+        .single();
+      if (updateError) {
+        console.error("Failed to update training application in Supabase", updateError);
+        throw new Error(trainingErrorMessage(updateError));
+      }
+      await refresh();
     },
   };
 }

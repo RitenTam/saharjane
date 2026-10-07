@@ -7,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 const workerNav = [
   { to: "/jobs", label: "Jobs" },
+  { to: "/trainings", label: "Training programs" },
   { to: "/cost-of-living", label: "Living costs" },
   { to: "/budget", label: "Budget" },
   { to: "/ratings", label: "Ratings" },
@@ -20,6 +21,7 @@ const agencyNav = [
   { to: "/agency/candidates", label: "Candidates" },
   { to: "/agency/employers", label: "Employers" },
   { to: "/agency/listings", label: "Listings" },
+  { to: "/agency/trainings", label: "Training programs" },
   { to: "/agency/placements", label: "Placements" },
 ] as const;
 

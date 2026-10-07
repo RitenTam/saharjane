@@ -83,6 +83,11 @@ export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; in
           {error && <p className="text-sm font-semibold text-destructive">{error}</p>}
           {message && <p role="status" className="text-sm font-semibold text-success">{message}</p>}
           <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={submitting}>{submitting ? "Please wait..." : mode === "login" ? "Log in" : "Register"}</Button>
+          {mode === "login" && (
+            <Button asChild type="button" size="lg" variant="outline" className="h-12 w-full text-base">
+              <Link to="/">Back to homepage</Link>
+            </Button>
+          )}
           <p className="text-center text-sm text-muted-foreground">
             {mode === "login" ? (
               <>No account? <Link to="/register" search={{ role }} className="font-semibold text-foreground underline">Register</Link></>

@@ -19,10 +19,12 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RatingsRouteImport } from './routes/ratings'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as RightsRouteImport } from './routes/rights'
+import { Route as TrainingsRouteImport } from './routes/trainings'
 import { Route as AgencyIndexRouteImport } from './routes/agency.index'
 import { Route as AgencyCandidatesRouteImport } from './routes/agency.candidates'
 import { Route as AgencyEmployersRouteImport } from './routes/agency.employers'
 import { Route as AgencyListingsRouteImport } from './routes/agency.listings'
+import { Route as AgencyTrainingsRouteImport } from './routes/agency.trainings'
 import { Route as AgencyPlacementsIndexRouteImport } from './routes/agency.placements.index'
 import { Route as AgencyPlacementsNewRouteImport } from './routes/agency.placements.new'
 
@@ -76,6 +78,11 @@ const RightsRoute = RightsRouteImport.update({
   path: '/rights',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrainingsRoute = TrainingsRouteImport.update({
+  id: '/trainings',
+  path: '/trainings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AgencyIndexRoute = AgencyIndexRouteImport.update({
   id: '/agency/',
   path: '/agency/',
@@ -94,6 +101,11 @@ const AgencyEmployersRoute = AgencyEmployersRouteImport.update({
 const AgencyListingsRoute = AgencyListingsRouteImport.update({
   id: '/agency/listings',
   path: '/agency/listings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgencyTrainingsRoute = AgencyTrainingsRouteImport.update({
+  id: '/agency/trainings',
+  path: '/agency/trainings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AgencyPlacementsIndexRoute = AgencyPlacementsIndexRouteImport.update({
@@ -118,9 +130,11 @@ export interface FileRoutesByFullPath {
   '/ratings': typeof RatingsRoute
   '/register': typeof RegisterRoute
   '/rights': typeof RightsRoute
+  '/trainings': typeof TrainingsRoute
   '/agency/candidates': typeof AgencyCandidatesRoute
   '/agency/employers': typeof AgencyEmployersRoute
   '/agency/listings': typeof AgencyListingsRoute
+  '/agency/trainings': typeof AgencyTrainingsRoute
   '/agency/': typeof AgencyIndexRoute
   '/agency/placements/new': typeof AgencyPlacementsNewRoute
   '/agency/placements/': typeof AgencyPlacementsIndexRoute
@@ -136,9 +150,11 @@ export interface FileRoutesByTo {
   '/ratings': typeof RatingsRoute
   '/register': typeof RegisterRoute
   '/rights': typeof RightsRoute
+  '/trainings': typeof TrainingsRoute
   '/agency/candidates': typeof AgencyCandidatesRoute
   '/agency/employers': typeof AgencyEmployersRoute
   '/agency/listings': typeof AgencyListingsRoute
+  '/agency/trainings': typeof AgencyTrainingsRoute
   '/agency': typeof AgencyIndexRoute
   '/agency/placements/new': typeof AgencyPlacementsNewRoute
   '/agency/placements': typeof AgencyPlacementsIndexRoute
@@ -155,9 +171,11 @@ export interface FileRoutesById {
   '/ratings': typeof RatingsRoute
   '/register': typeof RegisterRoute
   '/rights': typeof RightsRoute
+  '/trainings': typeof TrainingsRoute
   '/agency/candidates': typeof AgencyCandidatesRoute
   '/agency/employers': typeof AgencyEmployersRoute
   '/agency/listings': typeof AgencyListingsRoute
+  '/agency/trainings': typeof AgencyTrainingsRoute
   '/agency/': typeof AgencyIndexRoute
   '/agency/placements/new': typeof AgencyPlacementsNewRoute
   '/agency/placements/': typeof AgencyPlacementsIndexRoute
@@ -175,9 +193,11 @@ export interface FileRouteTypes {
     | '/ratings'
     | '/register'
     | '/rights'
+    | '/trainings'
     | '/agency/candidates'
     | '/agency/employers'
     | '/agency/listings'
+    | '/agency/trainings'
     | '/agency/'
     | '/agency/placements/new'
     | '/agency/placements/'
@@ -193,9 +213,11 @@ export interface FileRouteTypes {
     | '/ratings'
     | '/register'
     | '/rights'
+    | '/trainings'
     | '/agency/candidates'
     | '/agency/employers'
     | '/agency/listings'
+    | '/agency/trainings'
     | '/agency'
     | '/agency/placements/new'
     | '/agency/placements'
@@ -211,9 +233,11 @@ export interface FileRouteTypes {
     | '/ratings'
     | '/register'
     | '/rights'
+    | '/trainings'
     | '/agency/candidates'
     | '/agency/employers'
     | '/agency/listings'
+    | '/agency/trainings'
     | '/agency/'
     | '/agency/placements/new'
     | '/agency/placements/'
@@ -230,9 +254,11 @@ export interface RootRouteChildren {
   RatingsRoute: typeof RatingsRoute
   RegisterRoute: typeof RegisterRoute
   RightsRoute: typeof RightsRoute
+  TrainingsRoute: typeof TrainingsRoute
   AgencyCandidatesRoute: typeof AgencyCandidatesRoute
   AgencyEmployersRoute: typeof AgencyEmployersRoute
   AgencyListingsRoute: typeof AgencyListingsRoute
+  AgencyTrainingsRoute: typeof AgencyTrainingsRoute
   AgencyIndexRoute: typeof AgencyIndexRoute
   AgencyPlacementsNewRoute: typeof AgencyPlacementsNewRoute
   AgencyPlacementsIndexRoute: typeof AgencyPlacementsIndexRoute
@@ -310,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RightsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trainings': {
+      id: '/trainings'
+      path: '/trainings'
+      fullPath: '/trainings'
+      preLoaderRoute: typeof TrainingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/agency/': {
       id: '/agency/'
       path: '/agency'
@@ -336,6 +369,13 @@ declare module '@tanstack/react-router' {
       path: '/agency/listings'
       fullPath: '/agency/listings'
       preLoaderRoute: typeof AgencyListingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agency/trainings': {
+      id: '/agency/trainings'
+      path: '/agency/trainings'
+      fullPath: '/agency/trainings'
+      preLoaderRoute: typeof AgencyTrainingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/agency/placements/': {
@@ -366,9 +406,11 @@ const rootRouteChildren: RootRouteChildren = {
   RatingsRoute: RatingsRoute,
   RegisterRoute: RegisterRoute,
   RightsRoute: RightsRoute,
+  TrainingsRoute: TrainingsRoute,
   AgencyCandidatesRoute: AgencyCandidatesRoute,
   AgencyEmployersRoute: AgencyEmployersRoute,
   AgencyListingsRoute: AgencyListingsRoute,
+  AgencyTrainingsRoute: AgencyTrainingsRoute,
   AgencyIndexRoute: AgencyIndexRoute,
   AgencyPlacementsNewRoute: AgencyPlacementsNewRoute,
   AgencyPlacementsIndexRoute: AgencyPlacementsIndexRoute,
