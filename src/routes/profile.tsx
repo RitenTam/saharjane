@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth, useNeighborhoods, useProfile } from "@/hooks/use-data";
+import { isValidNepalMobile, NEPAL_MOBILE_HINT } from "@/lib/phone";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/profile")({
@@ -81,9 +82,13 @@ function Profile() {
             className="space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
+              if (form.phone.trim() && !isValidNepalMobile(form.phone)) {
+                setProfileError(NEPAL_MOBILE_HINT);
+                return;
+              }
               void save({
                 name: form.name.trim() || user.name,
-                phone: form.phone,
+                phone: form.phone.trim(),
                 neighborhoodId: form.neighborhoodId,
                 landmark: form.landmark,
               }).then(() => {
@@ -101,7 +106,7 @@ function Profile() {
             <Field id="email" label="Email" hint="Your email is managed by Supabase Auth.">
               <Input id="email" type="email" value={form.email} readOnly />
             </Field>
-            <Field id="phone" label="Phone number">
+            <Field id="phone" label="Phone number" hint={NEPAL_MOBILE_HINT}>
               <Input id="phone" type="tel" inputMode="tel" value={form.phone} onChange={(e) => set("phone")(e.target.value)} />
             </Field>
             <Field id="hood" label="Neighborhood" hint="Used for your living-cost estimates.">

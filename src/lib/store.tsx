@@ -18,6 +18,7 @@ interface Store {
   authLoading: boolean;
   profileError: string | null;
   logout: () => Promise<void>;
+  login: (role: Role, displayName?: string) => void;
   setSession: React.Dispatch<React.SetStateAction<User | null>>;
   users: User[];
   neighborhoods: Neighborhood[];
@@ -113,6 +114,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   };
 
+  const login = (role: Role, displayName?: string) => {
+    setSession({
+      id: `demo-${role}`,
+      name: displayName?.trim() || (role === "worker" ? "Demo worker" : "Demo agency staff"),
+      role,
+    });
+  };
+
   return (
     <Ctx.Provider
       value={{
@@ -121,6 +130,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         authLoading,
         profileError,
         logout,
+        login,
         setSession,
         users,
         neighborhoods: seed.neighborhoods,

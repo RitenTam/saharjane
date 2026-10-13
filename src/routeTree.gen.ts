@@ -25,6 +25,7 @@ import { Route as AgencyCandidatesRouteImport } from './routes/agency.candidates
 import { Route as AgencyEmployersRouteImport } from './routes/agency.employers'
 import { Route as AgencyListingsRouteImport } from './routes/agency.listings'
 import { Route as AgencyTrainingsRouteImport } from './routes/agency.trainings'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AgencyPlacementsIndexRouteImport } from './routes/agency.placements.index'
 import { Route as AgencyPlacementsNewRouteImport } from './routes/agency.placements.new'
 
@@ -108,6 +109,11 @@ const AgencyTrainingsRoute = AgencyTrainingsRouteImport.update({
   path: '/agency/trainings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AgencyPlacementsIndexRoute = AgencyPlacementsIndexRouteImport.update({
   id: '/agency/placements/',
   path: '/agency/placements/',
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/agency/employers': typeof AgencyEmployersRoute
   '/agency/listings': typeof AgencyListingsRoute
   '/agency/trainings': typeof AgencyTrainingsRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/agency/': typeof AgencyIndexRoute
   '/agency/placements/new': typeof AgencyPlacementsNewRoute
   '/agency/placements/': typeof AgencyPlacementsIndexRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByTo {
   '/agency/employers': typeof AgencyEmployersRoute
   '/agency/listings': typeof AgencyListingsRoute
   '/agency/trainings': typeof AgencyTrainingsRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/agency': typeof AgencyIndexRoute
   '/agency/placements/new': typeof AgencyPlacementsNewRoute
   '/agency/placements': typeof AgencyPlacementsIndexRoute
@@ -176,6 +184,7 @@ export interface FileRoutesById {
   '/agency/employers': typeof AgencyEmployersRoute
   '/agency/listings': typeof AgencyListingsRoute
   '/agency/trainings': typeof AgencyTrainingsRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/agency/': typeof AgencyIndexRoute
   '/agency/placements/new': typeof AgencyPlacementsNewRoute
   '/agency/placements/': typeof AgencyPlacementsIndexRoute
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/agency/employers'
     | '/agency/listings'
     | '/agency/trainings'
+    | '/auth/callback'
     | '/agency/'
     | '/agency/placements/new'
     | '/agency/placements/'
@@ -218,6 +228,7 @@ export interface FileRouteTypes {
     | '/agency/employers'
     | '/agency/listings'
     | '/agency/trainings'
+    | '/auth/callback'
     | '/agency'
     | '/agency/placements/new'
     | '/agency/placements'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/agency/employers'
     | '/agency/listings'
     | '/agency/trainings'
+    | '/auth/callback'
     | '/agency/'
     | '/agency/placements/new'
     | '/agency/placements/'
@@ -259,6 +271,7 @@ export interface RootRouteChildren {
   AgencyEmployersRoute: typeof AgencyEmployersRoute
   AgencyListingsRoute: typeof AgencyListingsRoute
   AgencyTrainingsRoute: typeof AgencyTrainingsRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
   AgencyIndexRoute: typeof AgencyIndexRoute
   AgencyPlacementsNewRoute: typeof AgencyPlacementsNewRoute
   AgencyPlacementsIndexRoute: typeof AgencyPlacementsIndexRoute
@@ -378,6 +391,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgencyTrainingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/agency/placements/': {
       id: '/agency/placements/'
       path: '/agency/placements'
@@ -411,6 +431,7 @@ const rootRouteChildren: RootRouteChildren = {
   AgencyEmployersRoute: AgencyEmployersRoute,
   AgencyListingsRoute: AgencyListingsRoute,
   AgencyTrainingsRoute: AgencyTrainingsRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
   AgencyIndexRoute: AgencyIndexRoute,
   AgencyPlacementsNewRoute: AgencyPlacementsNewRoute,
   AgencyPlacementsIndexRoute: AgencyPlacementsIndexRoute,

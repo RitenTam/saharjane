@@ -20,9 +20,10 @@ function Ratings() {
   const { forEmployer, create } = useReviews();
   const { getById: worker } = useWorkers();
   const { session } = useSession();
-  const [sel, setSel] = useState(employers[0]!.id);
+  const [sel, setSel] = useState(() => employers[0]?.id ?? "");
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
+  const selectedEmployer = employers.find((e) => e.id === sel);
   const list = forEmployer(sel);
   const avg = list.length ? list.reduce((a, r) => a + r.rating, 0) / list.length : 0;
 
@@ -54,8 +55,8 @@ function Ratings() {
         <div className="space-y-4">
           <Box>
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="font-display text-2xl">{employers.find((e) => e.id === sel)?.name}</h2>
-              <Pill tone="blue">{sectorLabel(employers.find((e) => e.id === sel)!.sector)}</Pill>
+              <h2 className="font-display text-2xl">{selectedEmployer?.name ?? "No employers available"}</h2>
+              {selectedEmployer && <Pill tone="blue">{sectorLabel(selectedEmployer.sector)}</Pill>}
             </div>
             <p className="mt-1 text-lg">{avg ? <><Stars value={avg} /> <b>{avg.toFixed(1)}</b> from {list.length} reviews</> : "No reviews yet."}</p>
           </Box>

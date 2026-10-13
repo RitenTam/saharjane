@@ -1,9 +1,10 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter, rootRouteId } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { AuthForm } from "@/components/AuthForm";
+import { useSession } from "@/hooks/use-data";
 import { StoreProvider } from "@/lib/store";
 import { routeTree } from "@/routeTree.gen";
 
@@ -42,6 +43,11 @@ describe("App routing", () => {
 });
 
 describe("AuthForm", () => {
+  function SessionProbe() {
+    const { session } = useSession();
+    return <span>{session?.name ?? "signed out"}</span>;
+  }
+
   it("uses email for worker registration and removes the phone field", () => {
     render(
       <StoreProvider>
@@ -51,5 +57,26 @@ describe("AuthForm", () => {
 
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/phone number/i)).not.toBeInTheDocument();
+  });
+
+  it("completes demo login when Supabase is not configured", async () => {
+    render(
+      <StoreProvider>
+        <AuthForm mode="login" initialRole="worker" />
+        <SessionProbe />
+      </StoreProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: "worker@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/password/i), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Demo worker")).toBeInTheDocument();
+    });
   });
 });

@@ -46,7 +46,6 @@ export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; in
     try {
       if (mode === "register") {
         if (!name.trim()) throw new Error("Please enter your name.");
-        if (!phone.trim()) throw new Error("Please enter your phone number.");
 
         const result = await signUp({
           email: email.trim(),
@@ -87,9 +86,13 @@ export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; in
     setIsSubmitting(true);
 
     try {
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      callbackUrl.searchParams.set("next", destination);
+      if (mode === "register") callbackUrl.searchParams.set("role", role);
+
       const { error: signInError } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}${destination}` },
+        options: { redirectTo: callbackUrl.toString() },
       });
       if (signInError) throw signInError;
     } catch (signInError) {
@@ -231,6 +234,12 @@ export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; in
 
 function getAuthErrorMessage(error: unknown) {
   if (error instanceof AuthError) {
+    if (
+      error.code === "validation_failed" &&
+      error.message.toLowerCase().includes("unsupported provider")
+    ) {
+      return "Google sign-in is not enabled yet. Enable Google under Supabase Authentication > Providers, then try again.";
+    }
     if (error.code === "invalid_credentials") return "Email or password is incorrect.";
     if (error.code === "email_not_confirmed")
       return "Please confirm your email address before logging in.";

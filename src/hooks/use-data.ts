@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import { useStore, uid } from "@/lib/store";
 import { profileToUser, type ProfileRow } from "@/lib/auth-profile";
-import { neighborhoods as seedNeighborhoods, placements as seedPlacements, reviews as seedReviews, type Employer, type JobListing, type Neighborhood, type Placement, type Review, type Role, type User } from "@/data/mock";
-import { supabase } from "@/lib/supabaseClient";
+import { employers as seedEmployers, neighborhoods as seedNeighborhoods, placements as seedPlacements, reviews as seedReviews, type Employer, type JobListing, type Neighborhood, type Placement, type Review, type Role, type User } from "@/data/mock";
+import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
+import { isValidNepalMobile, NEPAL_MOBILE_HINT } from "@/lib/phone";
 
 export const npr = (n: number) => `Rs ${Math.round(n).toLocaleString("en-IN")}`;
 export const trainingFeeLabel = (fee: number) =>
@@ -23,8 +24,8 @@ export function computeRisk(wage: number, n?: Neighborhood): Placement["riskFlag
 }
 
 export function useSession() {
-  const { session, role, authLoading, profileError, logout } = useStore();
-  return { session, role, authLoading, profileError, logout };
+  const { session, role, authLoading, profileError, logout, login } = useStore();
+  return { session, role, authLoading, profileError, logout, login };
 }
 
 export function useAuth() {
@@ -325,10 +326,11 @@ function toReviewRow(review: Review): Record<string, unknown> {
 
 export function useEmployers() {
   const { authLoading } = useStore();
-  const [employers, setEmployers] = useState<Employer[]>([]);
+  const [employers, setEmployers] = useState<Employer[]>(() => [...seedEmployers]);
 
   useEffect(() => {
     if (authLoading) return;
+    if (!isSupabaseConfigured()) return;
     let cancelled = false;
 
     const loadEmployers = async () => {
@@ -342,6 +344,11 @@ export function useEmployers() {
       }
 
       const rows = (data ?? []).map((row) => normalizeEmployer(row as EmployerRow)).filter((row): row is Employer => row !== null);
+
+      if (rows.length === 0) {
+        console.warn("Supabase returned no employers; keeping the seeded fallback data for now.");
+        return;
+      }
 
       setEmployers(rows);
     };
@@ -456,6 +463,7 @@ export function usePlacements() {
   const [placements, setPlacements] = useState<Placement[]>(() => [...seedPlacements]);
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) return;
     let cancelled = false;
 
     const loadPlacements = async () => {
@@ -523,6 +531,7 @@ export function useReviews() {
   const [reviews, setReviews] = useState<Review[]>(() => [...seedReviews]);
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) return;
     let cancelled = false;
 
     const loadReviews = async () => {
@@ -553,6 +562,8 @@ export function useReviews() {
   }, []);
 
   const persistReview = async (review: Review) => {
+    if (!isSupabaseConfigured()) return review;
+
     const { data, error } = await supabase.from("reviews").insert(toReviewRow(review)).select().single();
 
     if (error) {
@@ -1103,6 +1114,9 @@ export function useProfile() {
     user: session,
     save: async (patch: Partial<Pick<User, "name" | "phone" | "neighborhoodId" | "landmark">>) => {
       if (!session) throw new Error("You must be signed in to update your profile.");
+      if (patch.phone?.trim() && !isValidNepalMobile(patch.phone)) {
+        throw new Error(NEPAL_MOBILE_HINT);
+      }
 
       const { data, error } = await supabase
         .from("profiles")

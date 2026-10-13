@@ -67,7 +67,7 @@ npm run dev
 
 ### Supabase authentication setup
 
-1. Create a Supabase project and enable the Email provider under **Authentication → Providers**.
+1. Create a Supabase project and enable the Email and Google providers under **Authentication → Providers**. For Google, create an OAuth web client in Google Cloud, copy its client ID and secret into the Supabase Google provider settings, and add the Supabase callback URL shown there to the Google OAuth client's authorized redirect URIs.
 2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to your project's URL and public anon/publishable key. Never use a service-role key in this frontend.
 3. Apply `supabase/migrations/20261007120931_create_profiles.sql` to the project using the Supabase SQL Editor or Supabase CLI. The migration creates `public.profiles`, enables owner-only RLS, creates profiles from new Auth users, and backfills existing users.
 4. Apply `supabase/migrations/20261007125500_create_applications_and_notifications.sql`. It creates RLS-protected job applications and worker notifications, derives each application’s agency from the job’s employer, prevents duplicate worker/job applications, and creates a notification whenever an agency accepts, rejects, or puts an application on hold. It expects the existing `public.job_listings` and `public.employers` tables, with job-to-employer and employer-to-agency ownership fields.
@@ -75,4 +75,6 @@ npm run dev
 6. Apply `supabase/migrations/20261007141200_employer_write_policies.sql` and `supabase/migrations/20261007142600_ensure_neighborhoods_available.sql`. They allow agency-owned employer writes and seed and expose the UUID-backed neighborhoods required when creating job listings.
 7. Apply `supabase/migrations/20261007150000_training_programs.sql`. It creates the training-program and training-application tables, with row-level security for worker applications and agency-owned programs. Training pages return a setup error until this migration is applied to the same Supabase project configured in `.env.local`.
 8. If the training tables were created before applying the latest changes, also run `supabase/migrations/20261007155700_fix_training_profile_rls_recursion.sql` to fix applicant profile access without recursive row-level security checks.
-9. Start the app with `npm run dev`. Register with a real email address; if email confirmation is enabled, confirm the message before logging in.
+9. In **Authentication → URL Configuration**, add the OAuth callback URL (for example `http://localhost:5173/auth/callback`) to the allowed redirect URLs.
+10. Start the app with `npm run dev`. Register with a real email address; if email confirmation is enabled, confirm the message before logging in.
+11. Apply `supabase/migrations/20261014000000_sync_oauth_profile_role.sql` and `supabase/migrations/20261014001000_allow_users_to_set_registration_role.sql` so Google registration can persist the selected worker or agency-staff role in `public.profiles`.
