@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; initialRole: Role }) {
   const [role, setRole] = useState<Role>(initialRole);
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -33,7 +32,6 @@ export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; in
     e.preventDefault();
     setError("");
     setMessage("");
-    if (mode === "register" && !phone.trim()) return setError("Please enter your phone number.");
     if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email.trim()))
       return setError("Enter a valid email address.");
     if (password.length < 6) return setError("Password must be at least 6 characters.");
@@ -54,7 +52,7 @@ export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; in
           email: email.trim(),
           password,
           fullName: name.trim(),
-          phone: phone.trim(),
+          phone: "",
           role,
         });
 
@@ -73,6 +71,29 @@ export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; in
       await navigate({ to: role === "worker" ? "/jobs" : "/agency" });
     } catch (submitError) {
       setError(getAuthErrorMessage(submitError));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError("");
+
+    if (!isSupabaseConfigured()) {
+      finishDemoLogin();
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const { error: signInError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}${destination}` },
+      });
+      if (signInError) throw signInError;
+    } catch (signInError) {
+      setError(getAuthErrorMessage(signInError));
     } finally {
       setIsSubmitting(false);
     }
@@ -114,22 +135,6 @@ export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; in
                 onChange={(e) => setName(e.target.value)}
                 className="h-12"
                 autoComplete="name"
-                required
-              />
-            </div>
-          )}
-          {mode === "register" && (
-            <div className="space-y-1.5">
-              <Label htmlFor="phone">Phone number</Label>
-              <Input
-                id="phone"
-                type="tel"
-                inputMode="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="h-12"
-                placeholder="98XXXXXXXX"
-                autoComplete="tel"
                 required
               />
             </div>

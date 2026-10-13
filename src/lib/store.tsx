@@ -1,8 +1,16 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import * as seed from "@/data/mock";
-import type { Employer, JobListing, Placement, Review, Role, User, Neighborhood } from "@/data/mock";
+import type {
+  Employer,
+  JobListing,
+  Placement,
+  Review,
+  Role,
+  User,
+  Neighborhood,
+} from "@/data/mock";
 import { profileToUser, type ProfileRow } from "@/lib/auth-profile";
-import { supabase } from "@/lib/supabaseClient";
+import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
 
 interface Store {
   session: User | null;
@@ -37,6 +45,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [profileError, setProfileError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      setAuthLoading(false);
+      return;
+    }
+
     let active = true;
     let authChange = 0;
 
@@ -67,11 +80,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
           if (error) {
             console.error("Failed to load the authenticated user's profile", error);
-            setProfileError("Your account is signed in, but its profile could not be loaded. Check the Supabase profiles migration and database access policies.");
+            setProfileError(
+              "Your account is signed in, but its profile could not be loaded. Check the Supabase profiles migration and database access policies.",
+            );
             setSession(userFromAuth(authSession.user));
           } else if (!data || data.id !== authSession.user.id) {
-            console.error("No profile exists for the authenticated Supabase user", authSession.user.id);
-            setProfileError("Your account is signed in, but no matching profile was found. Apply the Supabase profiles migration.");
+            console.error(
+              "No profile exists for the authenticated Supabase user",
+              authSession.user.id,
+            );
+            setProfileError(
+              "Your account is signed in, but no matching profile was found. Apply the Supabase profiles migration.",
+            );
             setSession(userFromAuth(authSession.user));
           } else {
             setSession(profileToUser(data as ProfileRow));
@@ -126,18 +146,25 @@ export function useStore() {
   return c;
 }
 
-function userFromAuth(user: { id: string; email?: string; user_metadata: Record<string, unknown> }): User {
+function userFromAuth(user: {
+  id: string;
+  email?: string;
+  user_metadata: Record<string, unknown>;
+}): User {
   const name = user.user_metadata["full_name"];
   const metadataRole = user.user_metadata["role"];
   const role: Role = metadataRole === "agency_staff" ? "agency_staff" : "worker";
 
   return {
     id: user.id,
-    name: typeof name === "string" && name.trim() ? name : user.email ?? "",
+    name: typeof name === "string" && name.trim() ? name : (user.email ?? ""),
     role,
     ...(user.email ? { email: user.email } : {}),
-    ...(typeof user.user_metadata["phone"] === "string" ? { phone: user.user_metadata["phone"] } : {}),
+    ...(typeof user.user_metadata["phone"] === "string"
+      ? { phone: user.user_metadata["phone"] }
+      : {}),
   };
 }
 
-export const uid = (p: string) => `${p}${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+export const uid = (p: string) =>
+  `${p}${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
