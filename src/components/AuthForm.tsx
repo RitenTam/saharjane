@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 
 export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; initialRole: Role }) {
   const [role, setRole] = useState<Role>(initialRole);
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -32,12 +33,26 @@ export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; in
     e.preventDefault();
     setError("");
     setMessage("");
-    if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email.trim()))
-      return setError("Enter a valid email address.");
+    if (
+      !email.trim() ||
+      (mode === "register"
+        ? !isValidRegistrationEmail(email.trim())
+        : !/^\S+@\S+\.\S+$/.test(email.trim()))
+    )
+      return setError(
+        mode === "register"
+          ? "Enter a Gmail address containing both letters and numbers."
+          : "Enter a valid email address.",
+      );
     if (password.length < 6) return setError("Password must be at least 6 characters.");
 
+    const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
+    if (mode === "register" && (!isValidName(firstName) || !isValidName(lastName))) {
+      return setError("First name and last name must contain alphabets only.");
+    }
+
     if (!isSupabaseConfigured()) {
-      finishDemoLogin(mode === "register" ? name.trim() : undefined);
+      finishDemoLogin(mode === "register" ? fullName : undefined);
       return;
     }
 
@@ -45,12 +60,10 @@ export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; in
 
     try {
       if (mode === "register") {
-        if (!name.trim()) throw new Error("Please enter your name.");
-
         const result = await signUp({
           email: email.trim(),
           password,
-          fullName: name.trim(),
+          fullName,
           phone: "",
           role,
         });
@@ -130,16 +143,31 @@ export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; in
         )}
         <div className="mt-5 space-y-4">
           {mode === "register" && (
-            <div className="space-y-1.5">
-              <Label htmlFor="name">Full name</Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="h-12"
-                autoComplete="name"
-                required
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="first-name">First name</Label>
+                <Input
+                  id="first-name"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value.replace(/[^A-Za-z]/g, ""))}
+                  className="h-12"
+                  autoComplete="given-name"
+                  pattern="[A-Za-z]+"
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="last-name">Last name</Label>
+                <Input
+                  id="last-name"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value.replace(/[^A-Za-z]/g, ""))}
+                  className="h-12"
+                  autoComplete="family-name"
+                  pattern="[A-Za-z]+"
+                  required
+                />
+              </div>
             </div>
           )}
           <div className="space-y-1.5">
@@ -151,6 +179,12 @@ export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; in
               onChange={(e) => setEmail(e.target.value)}
               className="h-12"
               autoComplete="email"
+              pattern={mode === "register" ? "[A-Za-z0-9._%+-]+@gmail\\.com" : undefined}
+              title={
+                mode === "register"
+                  ? "Use a Gmail address containing at least one letter and one number."
+                  : undefined
+              }
               required
             />
           </div>
@@ -229,6 +263,16 @@ export function AuthForm({ mode, initialRole }: { mode: "login" | "register"; in
         </div>
       </form>
     </div>
+  );
+}
+
+function isValidName(value: string) {
+  return /^[A-Za-z]+$/.test(value.trim());
+}
+
+function isValidRegistrationEmail(value: string) {
+  return /^(?=[A-Za-z0-9._%+-]*[A-Za-z])(?=[A-Za-z0-9._%+-]*\d)[A-Za-z0-9._%+-]+@gmail\.com$/i.test(
+    value,
   );
 }
 
