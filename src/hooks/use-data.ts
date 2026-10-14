@@ -2,7 +2,18 @@
 import { useEffect, useState } from "react";
 import { useStore, uid } from "@/lib/store";
 import { profileToUser, type ProfileRow } from "@/lib/auth-profile";
-import { employers as seedEmployers, neighborhoods as seedNeighborhoods, placements as seedPlacements, reviews as seedReviews, type Employer, type JobListing, type Neighborhood, type Placement, type Review, type Role, type User } from "@/data/mock";
+import {
+  employers as seedEmployers,
+  neighborhoods as seedNeighborhoods,
+  reviews as seedReviews,
+  type Employer,
+  type JobListing,
+  type Neighborhood,
+  type Placement,
+  type Review,
+  type Role,
+  type User,
+} from "@/data/mock";
 import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
 import { isValidNepalMobile, NEPAL_MOBILE_HINT } from "@/lib/phone";
 
@@ -43,7 +54,9 @@ export function useAuth() {
       throw new Error(`Signed in, but the profile could not be loaded: ${profileError.message}`);
     }
     if (!profile || profile.id !== data.user.id) {
-      throw new Error("Signed in, but no matching profile was found. Apply the Supabase profiles migration.");
+      throw new Error(
+        "Signed in, but no matching profile was found. Apply the Supabase profiles migration.",
+      );
     }
 
     return profile.role === "agency_staff" ? "agency_staff" : "worker";
@@ -110,7 +123,11 @@ type NeighborhoodRow = {
   avg_transport_cost?: number | string | null;
 };
 
-function readNumber(row: NeighborhoodRow, camelKey: "avgRent" | "avgFoodCost" | "avgTransportCost", snakeKey: "avg_rent" | "avg_food_cost" | "avg_transport_cost") {
+function readNumber(
+  row: NeighborhoodRow,
+  camelKey: "avgRent" | "avgFoodCost" | "avgTransportCost",
+  snakeKey: "avg_rent" | "avg_food_cost" | "avg_transport_cost",
+) {
   const value = row[camelKey] ?? row[snakeKey];
   const parsed = typeof value === "string" ? Number(value) : value;
   return Number.isFinite(parsed) ? Number(parsed) : 0;
@@ -143,10 +160,14 @@ export function useNeighborhoods() {
         return;
       }
 
-      const rows = (data ?? []).map((row) => normalizeNeighborhood(row as NeighborhoodRow)).filter((row): row is Neighborhood => row !== null);
+      const rows = (data ?? [])
+        .map((row) => normalizeNeighborhood(row as NeighborhoodRow))
+        .filter((row): row is Neighborhood => row !== null);
 
       if (rows.length === 0) {
-        console.warn("Supabase returned no neighborhoods; keeping the seeded fallback data for now.");
+        console.warn(
+          "Supabase returned no neighborhoods; keeping the seeded fallback data for now.",
+        );
         return;
       }
 
@@ -186,7 +207,8 @@ type EmployerRow = {
 
 function normalizeEmployer(row: EmployerRow): Employer | null {
   const createdByAgencyId = row.createdByAgencyId ?? row.created_by_agency;
-  if (!row.id || !row.name || !row.sector || !row.location || !row.contact || !createdByAgencyId) return null;
+  if (!row.id || !row.name || !row.sector || !row.location || !row.contact || !createdByAgencyId)
+    return null;
   return {
     id: row.id,
     name: row.name,
@@ -222,7 +244,11 @@ type JobListingRow = {
   description?: string | null;
 };
 
-function readJobListingId(row: JobListingRow, camelKey: "neighborhoodId" | "employerId", snakeKey: "neighborhood_id" | "employer_id") {
+function readJobListingId(
+  row: JobListingRow,
+  camelKey: "neighborhoodId" | "employerId",
+  snakeKey: "neighborhood_id" | "employer_id",
+) {
   return row[camelKey] ?? row[snakeKey] ?? "";
 }
 
@@ -240,7 +266,9 @@ function normalizeJobListing(row: JobListingRow): JobListing | null {
   };
 }
 
-function toJobListingRow(jobListing: Omit<JobListing, "id"> & { id: string }): Record<string, unknown> {
+function toJobListingRow(
+  jobListing: Omit<JobListing, "id"> & { id: string },
+): Record<string, unknown> {
   return {
     id: jobListing.id,
     title: jobListing.title,
@@ -267,7 +295,15 @@ type PlacementRow = {
 };
 
 function normalizePlacement(row: PlacementRow): Placement | null {
-  if (!row.id || !row.workerId && !row.worker_id || !row.jobListingId && !row.job_listing_id || !row.status || !row.placementDate && !row.placement_date || !row.riskFlag && !row.risk_flag) return null;
+  if (
+    !row.id ||
+    (!row.workerId && !row.worker_id) ||
+    (!row.jobListingId && !row.job_listing_id) ||
+    !row.status ||
+    (!row.placementDate && !row.placement_date) ||
+    (!row.riskFlag && !row.risk_flag)
+  )
+    return null;
   return {
     id: row.id,
     workerId: row.workerId ?? row.worker_id ?? "",
@@ -302,7 +338,13 @@ type ReviewRow = {
 };
 
 function normalizeReview(row: ReviewRow): Review | null {
-  if (!row.id || !row.workerId && !row.worker_id || !row.employerId && !row.employer_id || row.rating == null) return null;
+  if (
+    !row.id ||
+    (!row.workerId && !row.worker_id) ||
+    (!row.employerId && !row.employer_id) ||
+    row.rating == null
+  )
+    return null;
   return {
     id: row.id,
     workerId: row.workerId ?? row.worker_id ?? "",
@@ -343,7 +385,9 @@ export function useEmployers() {
         return;
       }
 
-      const rows = (data ?? []).map((row) => normalizeEmployer(row as EmployerRow)).filter((row): row is Employer => row !== null);
+      const rows = (data ?? [])
+        .map((row) => normalizeEmployer(row as EmployerRow))
+        .filter((row): row is Employer => row !== null);
 
       if (rows.length === 0) {
         console.warn("Supabase returned no employers; keeping the seeded fallback data for now.");
@@ -362,7 +406,10 @@ export function useEmployers() {
 
   const persistEmployer = async (employer: Employer, mode: "create" | "update") => {
     const payload = toEmployerRow(employer);
-    const query = mode === "create" ? supabase.from("employers").insert(payload).select().single() : supabase.from("employers").update(payload).eq("id", employer.id).select().single();
+    const query =
+      mode === "create"
+        ? supabase.from("employers").insert(payload).select().single()
+        : supabase.from("employers").update(payload).eq("id", employer.id).select().single();
     const { data, error } = await query;
 
     if (error) {
@@ -413,7 +460,9 @@ export function useJobListings() {
         return;
       }
 
-      const rows = (data ?? []).map((row) => normalizeJobListing(row as JobListingRow)).filter((row): row is JobListing => row !== null);
+      const rows = (data ?? [])
+        .map((row) => normalizeJobListing(row as JobListingRow))
+        .filter((row): row is JobListing => row !== null);
       setJobListings(rows);
       setError(null);
       setLoading(false);
@@ -428,7 +477,10 @@ export function useJobListings() {
 
   const persistJobListing = async (jobListing: JobListing, mode: "create" | "update") => {
     const payload = toJobListingRow(jobListing);
-    const query = mode === "create" ? supabase.from("job_listings").insert(payload).select().single() : supabase.from("job_listings").update(payload).eq("id", jobListing.id).select().single();
+    const query =
+      mode === "create"
+        ? supabase.from("job_listings").insert(payload).select().single()
+        : supabase.from("job_listings").update(payload).eq("id", jobListing.id).select().single();
     const { data, error } = await query;
 
     if (error) {
@@ -459,8 +511,7 @@ export function useJobListings() {
 }
 
 export function usePlacements() {
-  const { setUsers } = useStore();
-  const [placements, setPlacements] = useState<Placement[]>(() => [...seedPlacements]);
+  const { placements, setPlacements, setUsers } = useStore();
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
@@ -493,35 +544,41 @@ export function usePlacements() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [setPlacements]);
 
   const persistPlacement = async (placement: Placement, mode: "create" | "update") => {
+    if (!isSupabaseConfigured()) return placement;
     const payload = toPlacementRow(placement);
-    const query = mode === "create" ? supabase.from("placements").insert(payload).select().single() : supabase.from("placements").update(payload).eq("id", placement.id).select().single();
+    const query =
+      mode === "create"
+        ? supabase.from("placements").insert(payload).select().single()
+        : supabase.from("placements").update(payload).eq("id", placement.id).select().single();
     const { data, error } = await query;
 
     if (error) {
       console.error(`Failed to ${mode} placement in Supabase`, error);
-      return null;
+      throw error;
     }
 
-    return normalizePlacement(data as PlacementRow);
+    const saved = normalizePlacement(data as PlacementRow);
+    if (!saved) throw new Error("Supabase returned a placement with missing required fields.");
+    return saved;
   };
 
   return {
     placements,
     create: async (p: Omit<Placement, "id">) => {
-      const placement = { ...p, id: uid("p") };
+      const placement = { ...p, id: crypto.randomUUID() };
       const saved = await persistPlacement(placement, "create");
-      if (!saved) return;
       setPlacements((prev) => [saved, ...prev]);
-      setUsers((prev) => prev.map((u) => (u.id === saved.workerId ? { ...u, pipelineStatus: "placed" } : u)));
+      setUsers((prev) =>
+        prev.map((u) => (u.id === saved.workerId ? { ...u, pipelineStatus: "placed" } : u)),
+      );
     },
     updateStatus: async (id: string, status: Placement["status"]) => {
       const current = placements.find((x) => x.id === id);
       if (!current) return;
       const saved = await persistPlacement({ ...current, status }, "update");
-      if (!saved) return;
       setPlacements((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
     },
   };
@@ -544,7 +601,9 @@ export function useReviews() {
         return;
       }
 
-      const rows = (data ?? []).map((row) => normalizeReview(row as ReviewRow)).filter((row): row is Review => row !== null);
+      const rows = (data ?? [])
+        .map((row) => normalizeReview(row as ReviewRow))
+        .filter((row): row is Review => row !== null);
 
       if (rows.length === 0) {
         console.warn("Supabase returned no reviews; keeping the seeded fallback data for now.");
@@ -564,7 +623,11 @@ export function useReviews() {
   const persistReview = async (review: Review) => {
     if (!isSupabaseConfigured()) return review;
 
-    const { data, error } = await supabase.from("reviews").insert(toReviewRow(review)).select().single();
+    const { data, error } = await supabase
+      .from("reviews")
+      .insert(toReviewRow(review))
+      .select()
+      .single();
 
     if (error) {
       console.error("Failed to create review in Supabase", error);
@@ -578,7 +641,11 @@ export function useReviews() {
     reviews,
     forEmployer: (employerId: string) => reviews.filter((r) => r.employerId === employerId),
     create: async (r: Omit<Review, "id" | "createdAt">) => {
-      const review: Review = { ...r, id: uid("r"), createdAt: new Date().toISOString().slice(0, 10) };
+      const review: Review = {
+        ...r,
+        id: uid("r"),
+        createdAt: new Date().toISOString().slice(0, 10),
+      };
       const saved = await persistReview(review);
       if (!saved) return;
       setReviews((prev) => [saved, ...prev]);
@@ -648,8 +715,18 @@ async function loadApplications(user: User, role: Role): Promise<JobApplication[
 
   const rows = (data ?? []) as ApplicationRow[];
   const validRows = rows.filter(
-    (row): row is ApplicationRow & Required<Pick<ApplicationRow, "id" | "worker_id" | "job_id" | "agency_id" | "status" | "created_at">> =>
-      !!row.id && !!row.worker_id && !!row.job_id && !!row.agency_id && !!row.status && !!row.created_at,
+    (
+      row,
+    ): row is ApplicationRow &
+      Required<
+        Pick<ApplicationRow, "id" | "worker_id" | "job_id" | "agency_id" | "status" | "created_at">
+      > =>
+      !!row.id &&
+      !!row.worker_id &&
+      !!row.job_id &&
+      !!row.agency_id &&
+      !!row.status &&
+      !!row.created_at,
   );
   if (validRows.length !== rows.length) {
     throw new Error("Supabase returned an application with missing required details.");
@@ -659,7 +736,10 @@ async function loadApplications(user: User, role: Role): Promise<JobApplication[
   const jobIds = [...new Set(validRows.map((row) => row.job_id))];
   let profiles: ApplicantProfileRow[] = [];
   if (role === "agency_staff") {
-    const result = await supabase.from("profiles").select("id, full_name, phone, email").in("id", workerIds);
+    const result = await supabase
+      .from("profiles")
+      .select("id, full_name, phone, email")
+      .in("id", workerIds);
     if (result.error) throw result.error;
     profiles = (result.data ?? []) as ApplicantProfileRow[];
   }
@@ -705,13 +785,14 @@ async function loadApplications(user: User, role: Role): Promise<JobApplication[
     return {
       id: row.id,
       workerId: row.worker_id,
-      workerName: role === "worker" ? user.name : profile?.full_name ?? "Worker profile unavailable",
-      workerPhone: role === "worker" ? user.phone ?? "" : profile?.phone ?? "",
-      workerEmail: role === "worker" ? user.email ?? "" : profile?.email ?? "",
+      workerName:
+        role === "worker" ? user.name : (profile?.full_name ?? "Worker profile unavailable"),
+      workerPhone: role === "worker" ? (user.phone ?? "") : (profile?.phone ?? ""),
+      workerEmail: role === "worker" ? (user.email ?? "") : (profile?.email ?? ""),
       jobId: row.job_id,
       jobTitle: job?.title ?? "Job details unavailable",
-      employerName: job ? employerNames.get(job.employerId) ?? "" : "",
-      jobLocation: job ? neighborhoodNames.get(job.neighborhoodId) ?? job.neighborhoodId : "",
+      employerName: job ? (employerNames.get(job.employerId) ?? "") : "",
+      jobLocation: job ? (neighborhoodNames.get(job.neighborhoodId) ?? job.neighborhoodId) : "",
       wage: job?.wage ?? null,
       agencyId: row.agency_id,
       status,
@@ -777,7 +858,8 @@ export function useApplications() {
       setApplications(await loadApplications(session, role));
     },
     updateStatus: async (applicationId: string, status: ApplicationStatus) => {
-      if (!session || role !== "agency_staff") throw new Error("Sign in as an agency to manage applications.");
+      if (!session || role !== "agency_staff")
+        throw new Error("Sign in as an agency to manage applications.");
 
       const { error: updateError } = await supabase
         .from("applications")
@@ -866,7 +948,9 @@ function trainingErrorMessage(error: TrainingSupabaseError): string {
     error.code === "PGRST205" ||
     error.code === "42P01" ||
     (error.status === 404 && /training_(programs|applications)/i.test(error.message)) ||
-    /training_(programs|applications).*(schema cache|does not exist|not found)/i.test(error.message);
+    /training_(programs|applications).*(schema cache|does not exist|not found)/i.test(
+      error.message,
+    );
 
   if (missingTrainingTable) {
     return "Training tables are missing from this Supabase project. Apply supabase/migrations/20261007150000_training_programs.sql in the Supabase SQL Editor, then reload this page.";
@@ -913,7 +997,10 @@ function normalizeTrainingProgram(row: TrainingProgramRow): TrainingProgram | nu
   };
 }
 
-async function loadTrainingData(user: User, role: Role): Promise<{
+async function loadTrainingData(
+  user: User,
+  role: Role,
+): Promise<{
   programs: TrainingProgram[];
   applications: TrainingApplication[];
 }> {
@@ -933,33 +1020,47 @@ async function loadTrainingData(user: User, role: Role): Promise<{
   }
   const rows = (applicationsResult.data ?? []) as TrainingApplicationRow[];
   const validRows = rows.filter(
-    (row): row is TrainingApplicationRow & Required<Pick<TrainingApplicationRow, "id" | "training_id" | "worker_id" | "status" | "created_at">> =>
-      !!row.id && !!row.training_id && !!row.worker_id && !!row.status && !!row.created_at,
+    (
+      row,
+    ): row is TrainingApplicationRow &
+      Required<
+        Pick<TrainingApplicationRow, "id" | "training_id" | "worker_id" | "status" | "created_at">
+      > => !!row.id && !!row.training_id && !!row.worker_id && !!row.status && !!row.created_at,
   );
   if (validRows.length !== rows.length) {
     throw new Error("Supabase returned a training application with missing required details.");
   }
 
-  const profilesResult = role === "agency_staff" && validRows.length
-    ? await supabase.from("profiles").select("id, full_name, phone, email").in("id", [...new Set(validRows.map((row) => row.worker_id))])
-    : { data: [], error: null };
+  const profilesResult =
+    role === "agency_staff" && validRows.length
+      ? await supabase
+          .from("profiles")
+          .select("id, full_name, phone, email")
+          .in("id", [...new Set(validRows.map((row) => row.worker_id))])
+      : { data: [], error: null };
   if (profilesResult.error) throw profilesResult.error;
   const profiles = new Map(
-    ((profilesResult.data ?? []) as TrainingApplicantProfileRow[]).map((profile) => [profile.id, profile]),
+    ((profilesResult.data ?? []) as TrainingApplicantProfileRow[]).map((profile) => [
+      profile.id,
+      profile,
+    ]),
   );
 
   const applications = validRows.map((row) => {
     if (!["pending", "accepted", "rejected"].includes(row.status)) {
-      throw new Error(`Supabase returned an unsupported training application status: ${row.status}`);
+      throw new Error(
+        `Supabase returned an unsupported training application status: ${row.status}`,
+      );
     }
     const profile = profiles.get(row.worker_id);
     return {
       id: row.id,
       trainingId: row.training_id,
       workerId: row.worker_id,
-      workerName: role === "worker" ? user.name : profile?.full_name ?? "Worker profile unavailable",
-      workerPhone: role === "worker" ? user.phone ?? "" : profile?.phone ?? "",
-      workerEmail: role === "worker" ? user.email ?? "" : profile?.email ?? "",
+      workerName:
+        role === "worker" ? user.name : (profile?.full_name ?? "Worker profile unavailable"),
+      workerPhone: role === "worker" ? (user.phone ?? "") : (profile?.phone ?? ""),
+      workerEmail: role === "worker" ? (user.email ?? "") : (profile?.email ?? ""),
       status: row.status,
       createdAt: row.created_at,
     };
@@ -968,7 +1069,9 @@ async function loadTrainingData(user: User, role: Role): Promise<{
   return { programs, applications };
 }
 
-function toTrainingProgramRow(program: Omit<TrainingProgram, "id" | "ownerAgencyId" | "seatsFilled">) {
+function toTrainingProgramRow(
+  program: Omit<TrainingProgram, "id" | "ownerAgencyId" | "seatsFilled">,
+) {
   return {
     title: program.title.trim(),
     description: program.description.trim(),
@@ -1034,7 +1137,8 @@ export function useTrainingPrograms() {
     loading,
     error,
     create: async (program: Omit<TrainingProgram, "id" | "ownerAgencyId" | "seatsFilled">) => {
-      if (!session || role !== "agency_staff") throw new Error("Sign in as an agency to create a training program.");
+      if (!session || role !== "agency_staff")
+        throw new Error("Sign in as an agency to create a training program.");
       const { data, error: insertError } = await supabase
         .from("training_programs")
         .insert(toTrainingProgramRow(program))
@@ -1045,11 +1149,15 @@ export function useTrainingPrograms() {
         throw new Error(trainingErrorMessage(insertError));
       }
       const saved = normalizeTrainingProgram(data as TrainingProgramRow);
-      if (!saved) throw new Error("Supabase saved a training program with missing or invalid details.");
-      setPrograms((current) => [...current, saved].sort((a, b) => a.startDate.localeCompare(b.startDate)));
+      if (!saved)
+        throw new Error("Supabase saved a training program with missing or invalid details.");
+      setPrograms((current) =>
+        [...current, saved].sort((a, b) => a.startDate.localeCompare(b.startDate)),
+      );
     },
     update: async (program: TrainingProgram) => {
-      if (!session || role !== "agency_staff") throw new Error("Sign in as an agency to update a training program.");
+      if (!session || role !== "agency_staff")
+        throw new Error("Sign in as an agency to update a training program.");
       const { error: updateError } = await supabase
         .from("training_programs")
         .update(toTrainingProgramRow(program))
@@ -1063,7 +1171,8 @@ export function useTrainingPrograms() {
       await refresh();
     },
     remove: async (programId: string) => {
-      if (!session || role !== "agency_staff") throw new Error("Sign in as an agency to remove a training program.");
+      if (!session || role !== "agency_staff")
+        throw new Error("Sign in as an agency to remove a training program.");
       const { error: deleteError } = await supabase
         .from("training_programs")
         .delete()
@@ -1077,7 +1186,8 @@ export function useTrainingPrograms() {
       await refresh();
     },
     apply: async (trainingId: string) => {
-      if (!session || role !== "worker") throw new Error("Sign in as a worker to apply for a training program.");
+      if (!session || role !== "worker")
+        throw new Error("Sign in as a worker to apply for a training program.");
       const { error: insertError } = await supabase
         .from("training_applications")
         .insert({ training_id: trainingId, worker_id: session.id });
@@ -1091,7 +1201,8 @@ export function useTrainingPrograms() {
       await refresh();
     },
     updateApplicationStatus: async (applicationId: string, status: TrainingApplicationStatus) => {
-      if (!session || role !== "agency_staff") throw new Error("Sign in as an agency to manage training applications.");
+      if (!session || role !== "agency_staff")
+        throw new Error("Sign in as an agency to manage training applications.");
       const { error: updateError } = await supabase
         .from("training_applications")
         .update({ status })
@@ -1144,7 +1255,9 @@ export function useProfile() {
 
 export function useNotifications() {
   const { session, role } = useStore();
-  const [items, setItems] = useState<Array<{ id: string; text: string; status: ApplicationStatus; readAt: string | null }>>([]);
+  const [items, setItems] = useState<
+    Array<{ id: string; text: string; status: ApplicationStatus; readAt: string | null }>
+  >([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -1168,12 +1281,14 @@ export function useNotifications() {
           return;
         }
         setError(null);
-        setItems((data ?? []).map((row) => ({
-          id: row.id,
-          text: row.message,
-          status: row.status as ApplicationStatus,
-          readAt: row.read_at,
-        })));
+        setItems(
+          (data ?? []).map((row) => ({
+            id: row.id,
+            text: row.message,
+            status: row.status as ApplicationStatus,
+            readAt: row.read_at,
+          })),
+        );
       });
 
     return () => {
@@ -1201,7 +1316,9 @@ export function useNotifications() {
       }
 
       const readAt = new Date().toISOString();
-      setItems((current) => current.map((item) => unreadIds.includes(item.id) ? { ...item, readAt } : item));
+      setItems((current) =>
+        current.map((item) => (unreadIds.includes(item.id) ? { ...item, readAt } : item)),
+      );
     },
   };
 }
